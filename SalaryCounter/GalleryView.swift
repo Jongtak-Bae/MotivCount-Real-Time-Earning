@@ -13,10 +13,9 @@ struct GalleryView: View {
     @ObservedObject var earningModel: EarningModel
     @Environment(\.presentationMode) var presentationMode
     @AppStorage("hasPremiumAccess", store: UserDefaults(suiteName: "group.salarycounter")) var hasPremiumAccess: Bool = false
-    //@Binding var currentEarned: Double
+
     @Binding var selectedWidgetViewList: [String]
-    //@Binding var progress: Double
-   @Binding var startTime: Date
+    @Binding var startTime: Date
     @Binding var endTime: Date
     @Binding var newlyAddedWidgetIndex: Int?
 
@@ -25,47 +24,99 @@ struct GalleryView: View {
     @State private var selectedWidgetName: String = ""
     @State private var selectedWidgetIndex: Int = 0
 
-    // Device-aware widget size
-    private let widgetSize = WidgetSizeHelper.getSmallWidgetSize()
-    private let cornerRadius = WidgetSizeHelper.getWidgetCornerRadius()
+    // Grid spacing - used for both horizontal (between columns) and vertical (between rows) spacing
+    private var gridSpacing: CGFloat {
+        36
+    }
 
-    // New release widgets
-    let newReleaseWidgets = ["Digi Pet"]
+    // Dynamic widget size calculation based on screen width
+    private var dynamicWidgetSize: CGFloat {
+        let screenWidth = UIScreen.main.bounds.width
+        let horizontalPadding: CGFloat = 24 * 2 // Left and right padding
+        let availableGridWidth = screenWidth - horizontalPadding
 
-    // All widget view names (complete list)
-    let allWidgetsList = [
-        "Progress Ring",    // 0 - Free
-        "Money Money",      // 1 - Free
-        "Progress Dot",     // 2 - Free
-        "Progress Bar",     // 3 - Premium
-        "Gold Coin",        // 4 - Premium
-        "Dollars",          // 5 - Premium
-        "Vintage",          // 6 - Premium
-        "Game Life",        // 7 - Premium
-        "CLI",              // 8 - Premium
-        "Digi Pet"          // 9 - Premium (New Release)
+        // Calculate size for 2 columns with spacing
+        let widgetSize = (availableGridWidth - gridSpacing) / 2
+
+        // Ensure widget size is reasonable (min 140, max 180)
+        return min(max(widgetSize, 140), 300)
+    }
+
+    private var dynamicCornerRadius: CGFloat {
+        // Scale corner radius proportionally to widget size
+        // Base: 158pt widget = 20pt corner radius
+        return (dynamicWidgetSize / 158) * 20
+    }
+
+    // Widget categories
+    let widgetCategories: [(name: String, widgets: [String])] = [
+        ("Basic", ["Progress Ring", "Money Money", "Progress Dot", "Progress Circle" ]),
+        ("Minimal", ["Minimal","Progress Bar Glass"],),
+        ("Playful", ["Gold Coin", "Dollars", "FIFA26 USA", "FIFA26 CA", "FIFA26 ARG", "FIFA26 GER", "FIFA26 ITA"]),
+        ("Objects", ["Vintage", "Calculator", "Radio", "Digi Pet", "Game Life","Scale"]),
+        ("Dark Mode", [ "Progress Bar", "CLI"])
     ]
 
-    // Computed property to use device-aware widget size
-    private var adaptiveColumn: [GridItem] {
-        [GridItem(.adaptive(minimum: widgetSize))]
-    }
-// MARK: - Body view
+    // Featured widget
+    let featuredWidget = "Radio"
+
+    // All widgets list for index lookup
+    let allWidgetsList = [
+        "Progress Ring",        // 0 - Free
+        "Money Money",          // 1 - Free
+        "Progress Dot",         // 2 - Free
+        "Progress Circle",      // 3 - Free
+        "Progress Bar Glass",   // 4 - Premium
+        "Progress Bar",         // 5 - Premium
+        "Gold Coin",            // 6 - Premium
+        "Dollars",              // 7 - Premium
+        "Vintage",              // 8 - Premium
+        "Game Life",            // 9 - Premium
+        "CLI",                  // 10 - Premium
+        "Digi Pet",             // 11 - Premium
+        "Scale",                // 12 - Premium
+        "Calculator",           // 13 - Premium
+        "Radio",                // 14 - Premium
+        "Minimal",              // 15 - Premium
+        "FIFA26 USA",           // 16 - Premium
+        "FIFA26 CA",            // 17 - Premium
+        "FIFA26 ARG",           // 18 - Premium
+        "FIFA26 GER",           // 19 - Premium
+        "FIFA26 ITA"            // 20 - Premium
+    ]
+
+    // MARK: - Body view
     var body: some View {
         NavigationStack {
-            ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 24) {
-                    // New Release Section
-                    newReleaseSection
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 32) {
+                    // Header
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Choose your widget style")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 24)
 
-                    // All Widgets Section
-                    allWidgetsSection
+                    // Featured Card
+                    featuredSection
+
+                    // Category Sections
+                    ForEach(widgetCategories, id: \.name) { category in
+                        categorySection(category: category)
+                    }
                 }
-                .padding(.horizontal)
                 .padding(.top, 8)
-                .padding(.bottom)
+                .padding(.bottom, 32)
+                
+                Text("Actively adding new widgets. Stay tuned!")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .padding(.bottom, 32)
             }
-            .navigationTitle("Gallery")
+         
+            .background(Color(UIColor.systemGroupedBackground))
+            .navigationTitle("Face Gallery")
             .navigationBarTitleDisplayMode(.large)
         }
         .sheet(isPresented: $showStorePayWall) {
@@ -74,6 +125,7 @@ struct GalleryView: View {
         .sheet(isPresented: $showPreview) {
             WidgetGalleryPreviewView(
                 earningModel: earningModel,
+                storeManager: storeManager,
                 widgetName: selectedWidgetName,
                 widgetIndex: selectedWidgetIndex,
                 hasPremiumAccess: hasPremiumAccess,
@@ -84,72 +136,167 @@ struct GalleryView: View {
                     addToSelectedWidgetList(itemIndex: selectedWidgetIndex, widgetViewName: selectedWidgetName)
                 },
                 onShowPaywall: {
-                    showPreview = false
-                    showStorePayWall = true
+                    // Paywall is now shown from within WidgetGalleryPreviewView
                 }
             )
         }
     }
-  // MARK: - Views
-    private var newReleaseSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("New Release")
-                .font(.title2)
-                .fontWeight(.bold)
-                .foregroundColor(Color("Primary"))
 
-            LazyVGrid(columns: adaptiveColumn, spacing: 36) {
-                ForEach(newReleaseWidgets, id: \.self) { widgetViewName in
-                    if let globalIndex = allWidgetsList.firstIndex(of: widgetViewName) {
-                        widgetItem(
-                            widgetViewName: widgetViewName,
-                            globalIndex: globalIndex,
-                            isPremiumRequired: !hasPremiumAccess && globalIndex >= 3
+    // MARK: - Views
+
+    private var featuredSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            // Featured card
+            ZStack(alignment: .topLeading) {
+                // Widget clipped to card background shape
+                let globalIndex = allWidgetsList.firstIndex(of: featuredWidget) ?? 0
+                let isPremium = !hasPremiumAccess && globalIndex > 3
+                
+                RoundedRectangle(cornerRadius: 24)
+                
+                    .fill(Color(hex: 0x75C955).opacity(0.3))
+                    .frame(width: 200, height: 277)
+                    .blur(radius: 50)
+                    //.opacity(0.6)
+                    .offset(x:80,y:30)
+
+                ZStack {
+                  
+ 
+
+                    // Background with gradient
+                    RoundedRectangle(cornerRadius: 24)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(hex: 0xE4F2DE),
+                                    Color(hex: 0xCBD5C7)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
                         )
-                    }
+                        .frame(height: 277)
+
+                    // Widget view - larger size masked to card shape
+                    SalaryCounterWidgetView(entry: SalaryCounterWidgetEntry(
+                        date: Date(),
+                        isPremium: hasPremiumAccess,
+                        isOff: false,
+                        startTime: startTime,
+                        endTime: endTime,
+                        currentEarned: earningModel.currentEarned,
+                        progress: earningModel.progress,
+                        showCongratulations: false,
+                        widgetFace: WidgetFace(id: featuredWidget),
+                        forceDefaultTheme: true)
+                    )
+                    .frame(width: 158, height: 158)
+
+
+                    .cornerRadius(20) // Fixed corner radius for featured widget
+                    .scaleEffect(1.5)
+                    .offset(y:55)
+                    
+                    
+                    
+                    .shadow(
+                        color: .black.opacity(0.1),
+                        radius: 40,
+                        x: 0,
+                        y: 0
+                    )
+                   
+                    
+                    
                 }
+                .mask(
+                    RoundedRectangle(cornerRadius: 28)
+                        .frame(height: 277)
+
+                        //.offset(y:22)
+                )
+                .overlay(
+                    ZStack{
+                         
+                        RoundedRectangle(cornerRadius: 28)
+                            .inset(by: -4)
+                            .stroke(
+                                LinearGradient(
+                                    colors: [
+                                        Color.white.opacity(0.5),
+                                        Color.white.opacity(0.2)
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                ),
+                                lineWidth: 10
+                            )
+                        RoundedRectangle(cornerRadius: 28)
+                            .inset(by: -10)
+                            .strokeBorder(.black.opacity(0.1), lineWidth: 1)
+                    }
+
+
+                )
+
+                VStack(alignment: .leading, spacing: 16) {
+                    // Featured badge
+                    Text("Featured")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color.black)
+                        .cornerRadius(16)
+
+                    Spacer()
+
+              
+                }
+                .padding(19)
+            }
+            .padding(.horizontal, 24)
+            .onTapGesture {
+                let globalIndex = allWidgetsList.firstIndex(of: featuredWidget) ?? 0
+                selectedWidgetName = featuredWidget
+                selectedWidgetIndex = globalIndex
+                showPreview = true
             }
         }
     }
 
-    private var allWidgetsSection: some View {
+    private func categorySection(category: (name: String, widgets: [String])) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("All Widgets")
-                .font(.title2)
-                .fontWeight(.bold)
-                .foregroundColor(Color("Primary"))
+            // Category title
+            Text(category.name)
+                .font(.system(size: 20, weight: .bold))
+                .foregroundColor(.primary)
+                .padding(.horizontal, 24)
 
-            LazyVGrid(columns: adaptiveColumn, spacing: 36) {
-                ForEach(Array(allWidgetsList.enumerated()), id: \.offset) { index, widgetViewName in
-                    widgetItem(
-                        widgetViewName: widgetViewName,
-                        globalIndex: index,
-                        isPremiumRequired: !hasPremiumAccess && index >= 3
+            // 2x2 Grid layout
+            LazyVGrid(columns: [
+                GridItem(.flexible(), spacing: gridSpacing),
+                GridItem(.flexible(), spacing: gridSpacing)
+            ], spacing: gridSpacing) {
+                ForEach(category.widgets, id: \.self) { widgetName in
+                    let globalIndex = allWidgetsList.firstIndex(of: widgetName) ?? 0
+                    let isPremium = !hasPremiumAccess && globalIndex > 3
+
+                    widgetCard(
+                        widgetName: widgetName,
+                        globalIndex: globalIndex,
+                        isPremium: isPremium
                     )
                 }
-
-                // "More coming soon" placeholder
-                VStack {
-                    ZStack {
-                        Text("More coming \nsoon :)")
-                            .foregroundColor(Color("Secondary"))
-                            .frame(width: widgetSize, height: widgetSize)
-                            .padding()
-
-                        RoundedRectangle(cornerRadius: cornerRadius)
-                            .stroke()
-                            .frame(width: widgetSize, height: widgetSize)
-                            .foregroundColor(Color("Secondary"))
-                    }
-
-                    Text(" ")
-                }
             }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 8)
         }
     }
 
-    private func widgetItem(widgetViewName: String, globalIndex: Int, isPremiumRequired: Bool) -> some View {
-        VStack {
+    private func widgetCard(widgetName: String, globalIndex: Int, isPremium: Bool) -> some View {
+        ZStack {
             SalaryCounterWidgetView(entry: SalaryCounterWidgetEntry(
                 date: Date(),
                 isPremium: hasPremiumAccess,
@@ -159,51 +306,94 @@ struct GalleryView: View {
                 currentEarned: earningModel.currentEarned,
                 progress: earningModel.progress,
                 showCongratulations: false,
-                widgetFace: WidgetFace(id: widgetViewName),
+                widgetFace: WidgetFace(id: widgetName),
                 forceDefaultTheme: true)
             )
-            .sensoryFeedback(.increase, trigger: selectedWidgetViewList)
-            .frame(width: widgetSize, height: widgetSize)
+            .frame(width: 158, height: 158)
             .background(
-                WidgetTheme.theme1.colors(for: widgetViewName).backgroundView()
+                WidgetTheme.theme1.colors(for: widgetName).backgroundView()
             )
-            .cornerRadius(cornerRadius)
-            .onTapGesture {
-                selectedWidgetName = widgetViewName
-                selectedWidgetIndex = globalIndex
-                showPreview = true
-            }
+            .cornerRadius(dynamicCornerRadius)
+            //.scaleEffect(dynamicWidgetSize/158)
+            .overlay(
+                ZStack{
+                    if isPremium {
+                        RoundedRectangle(cornerRadius: dynamicCornerRadius)
+                            .fill(.white.opacity(0.2))
+                    }
+                       
+                    RoundedRectangle(cornerRadius: dynamicCornerRadius)
+                        .inset(by: -4)
+                        .stroke(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(0.5),
+                                    Color.white.opacity(0.1)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 10
+                        )
+                    RoundedRectangle(cornerRadius: dynamicCornerRadius)
+                        .inset(by: -10)
+                        .strokeBorder(.black.opacity(0.1), lineWidth: 1)
+                }
 
-            if isPremiumRequired {
-                Text(Image(systemName: "lock.fill"))
-                    .foregroundColor(Color("Secondary"))
-                +
-                Text(NSLocalizedString(widgetViewName, comment: ""))
-            } else {
-                Text(NSLocalizedString(widgetViewName, comment: ""))
+
+            )
+            .shadow(
+                color: WidgetTheme.theme1.colors(for: widgetName).previewColor.opacity(0.2),
+                radius: 10,
+                x: 0,
+                y: 4
+            )
+//            .opacity(isPremium ? 0.8 : 1.0)
+
+            // Lock icon for premium widgets
+            if isPremium {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 20))
+                    .foregroundColor(.white)
+                    .padding(12)
+                    .background(Circle().fill(Color.black.opacity(0.5)))
             }
+        }
+        .sensoryFeedback(.increase, trigger: selectedWidgetViewList)
+        .onTapGesture {
+            selectedWidgetName = widgetName
+            selectedWidgetIndex = globalIndex
+            showPreview = true
         }
     }
 
- // MARK: - Functions
+    // MARK: - Functions
     private func updateSelectedWidgetListInUserDefaults() {
-        
         let defaults = UserDefaults(suiteName: "group.salarycounter")
         defaults?.set(selectedWidgetViewList, forKey: "selectedWidgetViewList")
-        
     }
-    
-    private func addToSelectedWidgetList(itemIndex: Int, widgetViewName: String){
-        if !selectedWidgetViewList.contains(where: { $0 == widgetViewName }){ // check if user already added in the view
+
+    private func addToSelectedWidgetList(itemIndex: Int, widgetViewName: String) {
+        if !selectedWidgetViewList.contains(where: { $0 == widgetViewName }) {
             selectedWidgetViewList.append(widgetViewName)
             updateSelectedWidgetListInUserDefaults()
+
+            // Track widget engagement for review eligibility
+            ReviewRequestManager.shared.recordWidgetAdded()
 
             // Set the newly added widget index for animation
             newlyAddedWidgetIndex = selectedWidgetViewList.count - 1
         }
-        // Widget is added to collection but NOT set as current/active
-        // User must manually "Set as Current" from My Widget tab
     }
 }
 
-
+#Preview {
+    GalleryView(
+        storeManager: StoreManager(),
+        earningModel: EarningModel(),
+        selectedWidgetViewList: .constant(["Progress Ring", "Money Money"]),
+        startTime: .constant(Calendar.current.date(from: DateComponents(hour: 9, minute: 0)) ?? Date()),
+        endTime: .constant(Calendar.current.date(from: DateComponents(hour: 17, minute: 0)) ?? Date()),
+        newlyAddedWidgetIndex: .constant(nil)
+    )
+}

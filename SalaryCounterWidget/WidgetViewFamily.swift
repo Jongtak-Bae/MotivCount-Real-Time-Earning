@@ -11,10 +11,10 @@ struct WidgetViewFamily: View {
     var entry: SalaryCounterWidgetEntry
     // Access to the current widget family
     @Environment(\.widgetFamily) var widgetFamily
-  
+
     var body: some View {
-        
-        
+
+
         VStack{
             switch widgetFamily{
             case .systemSmall, .systemMedium, .systemLarge, .systemExtraLarge:
@@ -29,7 +29,8 @@ struct WidgetViewFamily: View {
                 SalaryCounterWidgetView(entry: entry)
             }
         }
-        
-        
+        .transaction { transaction in
+            transaction.animation = nil
+        }
     }
 }

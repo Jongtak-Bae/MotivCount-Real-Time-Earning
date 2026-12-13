@@ -20,50 +20,47 @@ struct CustomWidgetView: View {
 
     // MARK: - Body
     var body: some View {
-        NavigationView{ // the toolbar won't appear if it is not inside navigationView
-            VStack(spacing: 0) {
-                // Widget name title
-                Text(NSLocalizedString(widgetName, comment: ""))
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundColor(.primary)
-                    .padding(.top, 24)
-                    .padding(.bottom, 32)
+        NavigationView {
+            ZStack {
+                // Background color matching widget theme hue with saturation 10%, brightness 90%
+                getBackgroundColor()
+                    .ignoresSafeArea()
 
-                // The widget preview
-                SalaryCounterWidgetView(entry: SalaryCounterWidgetEntry(
-                    date: Date(),
-                    isPremium:false,
-                    isOff: false,
-                    startTime: Date(),
-                    endTime: Date(),
-                    currentEarned: 20.0,
-                    progress: 0.5,
-                    showCongratulations: false,
-                    widgetFace: WidgetFace(id: widgetName),
-                    forceDefaultTheme: false
-                )
-                )
-                .frame(width: 158, height: 158)
-                .background(
-                    Group {
-                        if let theme = selectedTheme {
-                            theme.colors(for: widgetName).backgroundView()
-                        } else {
-                            WidgetTheme.defaultTheme(for: widgetName).colors(for: widgetName).backgroundView()
+                VStack(spacing: 0) {
+                    Spacer()
+
+                    // Widget preview centered
+                    SalaryCounterWidgetView(entry: SalaryCounterWidgetEntry(
+                        date: Date(),
+                        isPremium: false,
+                        isOff: false,
+                        startTime: Date(),
+                        endTime: Date(),
+                        currentEarned: 20.0,
+                        progress: 0.5,
+                        showCongratulations: false,
+                        widgetFace: WidgetFace(id: widgetName),
+                        forceDefaultTheme: false
+                    ))
+                    .frame(width: 158, height: 158)
+                    .background(
+                        Group {
+                            if let theme = selectedTheme {
+                                theme.colors(for: widgetName).backgroundView()
+                            } else {
+                                WidgetTheme.defaultTheme(for: widgetName).colors(for: widgetName).backgroundView()
+                            }
                         }
-                    }
-                )
-                .cornerRadius(28)
-                .shadow(color: .black.opacity(0.1), radius: 10, x: 0, y: 4)
-                .scaleEffect(1.3)
-                .padding(.bottom, 40)
+                    )
+                    .cornerRadius(28)
+                    .scaleEffect(1.3)
+                    .shadow(color: .black.opacity(0.15), radius: 20, x: 0, y: 8)
 
-                Divider()
-                    .padding(.horizontal)
+                    Spacer()
 
-                colorOptions
-
-                Spacer()
+                    // Color selection at bottom with glass effect
+                    colorOptions
+                }
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -72,11 +69,7 @@ struct CustomWidgetView: View {
                         presentationMode.wrappedValue.dismiss()
                     } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundStyle(Color.primary.opacity(0.6))
-                            .frame(width: 32, height: 32)
-                            .background(Color.primary.opacity(0.08))
-                            .clipShape(Circle())
+                            .foregroundColor(Color("Primary"))
                     }
                 }
 
@@ -92,8 +85,12 @@ struct CustomWidgetView: View {
                         }
                         .disabled(!canDelete)
                     } label: {
-                        Image(systemName: "ellipsis.circle")
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 17, weight: .medium))
                             .foregroundStyle(Color("Primary"))
+                            .frame(width: 44, height: 44)
+                            //.background(Color.primary.opacity(0.08))
+                            //.clipShape(Circle())
                     }
                 }
             }
@@ -121,44 +118,90 @@ struct CustomWidgetView: View {
     
     
     private var colorOptions: some View {
-        Group {
-            // List of theme options - now available for ALL widgets
-            let availableThemes = WidgetTheme.availableThemes(for: widgetName)
+        VStack(spacing: 0) {
+            VStack(spacing: 24) {
+                // "Choose Color" label
+                Text("Choose Color")
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundColor(.secondary)
+                    .tracking(-0.23)
 
-            HStack(spacing: 32) {
-                ForEach(availableThemes) { theme in
-                    let themeColors = theme.colors(for: widgetName)
-                    let isSelected = selectedTheme == theme
+                // List of theme options
+                let availableThemes = WidgetTheme.availableThemes(for: widgetName)
 
-                    ZStack {
-                        Circle()
-                            .fill(themeColors.previewColor)
-                            .frame(width: 52, height: 52)
-                            .overlay(
-                                Circle()
-                                    .strokeBorder(Color.black, lineWidth: isSelected ? 6 : 0)
-                            )
+                HStack(spacing: 32) {
+                    ForEach(availableThemes) { theme in
+                        let themeColors = theme.colors(for: widgetName)
+                        let isSelected = selectedTheme == theme
 
-                        if isSelected {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 20, weight: .bold))
-                                .foregroundColor(.white)
-                                .shadow(color: .black.opacity(0.3), radius: 2, x: 0, y: 1)
+                        ZStack {
+                            Circle()
+                                .fill(themeColors.previewColor)
+                                .frame(width: 52, height: 52)
+                                .overlay(
+                                    Circle()
+                                        .strokeBorder(Color.black, lineWidth: isSelected ? 4 : 0)
+                                )
+
+                            if isSelected {
+                                Image(systemName: "checkmark")
+                                    .font(.system(size: 20, weight: .bold))
+                                    .foregroundColor(.white)
+                                    .shadow(color: .black.opacity(0.3), radius: 2, x: 0, y: 1)
+                            }
                         }
-                    }
-                    .onTapGesture {
-                        selectedTheme = theme
-                        selectedColor = themeColors.background
-                        saveSelectedTheme(theme: theme, for: widgetName)
+                        .onTapGesture {
+                            selectedTheme = theme
+                            selectedColor = themeColors.background
+                            saveSelectedTheme(theme: theme, for: widgetName)
+                        }
                     }
                 }
             }
-            .padding(.top, 32)
-            .padding(.horizontal)
+            .padding(.top, 24)
+            .padding(.bottom, 48)
+            .padding(.horizontal, 24)
         }
+        .frame(maxWidth: .infinity)
+        .background(
+            Group {
+                if #available(iOS 26.0, *) {
+                    RoundedRectangle(cornerRadius: 20)
+                        .fill(.ultraThinMaterial)
+                        .glassEffect(in: RoundedRectangle(cornerRadius: 20))
+                } else {
+                    RoundedRectangle(cornerRadius: 20)
+                        .fill(.ultraThinMaterial)
+                }
+            }
+            .ignoresSafeArea(edges: .bottom)
+        )
     }
-    
+
     // MARK: - Functions
+
+    // Get background color with widget hue, saturation 10%, brightness 90%
+    private func getBackgroundColor() -> Color {
+        let baseColor: Color
+        if let theme = selectedTheme {
+            baseColor = theme.colors(for: widgetName).previewColor
+        } else {
+            baseColor = WidgetTheme.defaultTheme(for: widgetName).colors(for: widgetName).previewColor
+        }
+
+        // Convert to UIColor to extract HSB components
+        let uiColor = UIColor(baseColor)
+        var hue: CGFloat = 0
+        var saturation: CGFloat = 0
+        var brightness: CGFloat = 0
+        var alpha: CGFloat = 0
+
+        uiColor.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
+
+        // Create new color with same hue, but saturation 10% and brightness 90%
+        return Color(hue: Double(hue), saturation: 0.1, brightness: 0.9)
+    }
+
     // Save the selected theme for a specific widget type
     func saveSelectedTheme(theme: WidgetTheme, for widgetName: String) {
         UserDefaults(suiteName: "group.salarycounter")?.set(theme.rawValue, forKey: "widgetTheme_\(widgetName)")
@@ -229,7 +272,7 @@ struct CustomWidgetView: View {
 
 #Preview {
     CustomWidgetView(
-        widgetName: .constant("Progress Bar"),
+        widgetName: .constant("Progress Ring"),
         selectedColor: .constant(.green),
         onDelete: {
             print("Widget deleted")

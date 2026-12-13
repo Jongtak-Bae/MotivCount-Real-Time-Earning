@@ -6,6 +6,8 @@ struct PromoCodeView: View {
     @State private var isRedeeming = false
     @FocusState private var isFocused: Bool  // To track the focus state of the TextField
 
+  
+
     var body: some View {
         VStack {
             // App Icon
@@ -75,6 +77,7 @@ struct PromoCodeView: View {
         .onTapGesture {
                    dismissKeyboard()  // Dismiss keyboard when tapping outside the TextField
                }
+        
     }
 
     func redeemPromoCode() {

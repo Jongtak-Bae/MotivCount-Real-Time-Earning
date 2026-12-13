@@ -6,14 +6,28 @@
 //
 
 import SwiftUI
-import FirebaseCore
-import FirebaseAuth
+import UIKit
+import StoreKit
+import WidgetKit
+
 // import BackgroundTasks  // Live Activity - Commented out
 
 class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
-        FirebaseApp.configure()
+        // Firebase removed - no longer needed
+
+        // Check entitlements at launch (Apple best practice)
+        // Catches offer codes redeemed outside the app while it was closed.
+        // Note: Transaction.updates is handled by StoreManager only (one listener allowed).
+        Task { await checkCurrentEntitlements() }
+
+        // Initialize review request tracking
+        ReviewRequestManager.shared.recordAppLaunch()
+
+        #if DEBUG && os(iOS) && targetEnvironment(simulator)
+        InjectionNext.load(from: .main)
+        #endif
 
         // Live Activity background task - Commented out
         // BGTaskScheduler.shared.register(
@@ -24,6 +38,37 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         // }
 
         return true
+    }
+
+    // MARK: - Entitlement Check (at launch, before StoreManager exists)
+
+    private func checkCurrentEntitlements() async {
+        var found = false
+        for await result in Transaction.currentEntitlements {
+            if case .verified(let transaction) = result,
+               transaction.productID == "com.jeongpei.motivcount.motivcountplus",
+               transaction.revocationDate == nil {
+                found = true
+            }
+        }
+        let defaults = UserDefaults(suiteName: "group.salarycounter")
+        if found {
+            if defaults?.bool(forKey: "hasPremiumAccess") != true {
+                defaults?.set(true, forKey: "hasPremiumAccess")
+                await MainActor.run {
+                    WidgetCenter.shared.reloadAllTimelines()
+                }
+                print("AppDelegate: Entitlement found, premium access granted.")
+            }
+        } else {
+            if defaults?.bool(forKey: "hasPremiumAccess") == true {
+                defaults?.set(false, forKey: "hasPremiumAccess")
+                await MainActor.run {
+                    WidgetCenter.shared.reloadAllTimelines()
+                }
+                print("AppDelegate: No valid entitlement, premium access revoked.")
+            }
+        }
     }
 
     // Live Activity background methods - Commented out
@@ -56,12 +101,8 @@ struct SalaryCounterApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .onAppear {
-                    // Ensure user is authenticated anonymously on app launch
-                    signInAnonymously()
-                }
                 .onOpenURL { url in
-                    print(url)
+                    print("Received URL: \(url)")
                 }
         }
         // Live Activity timer - Commented out
@@ -75,17 +116,6 @@ struct SalaryCounterApp: App {
         //         break
         //     }
         // }
-    }
-
-    // Function to handle anonymous sign-in
-    func signInAnonymously() {
-        Auth.auth().signInAnonymously() { authResult, error in
-            if let error = error {
-                print("Error signing in anonymously: \(error.localizedDescription)")
-            } else {
-                print("Signed in anonymously with UID: \(authResult?.user.uid ?? "Unknown")")
-            }
-        }
     }
 }
 
@@ -112,3 +142,5 @@ struct SalaryCounterApp: App {
 //     }
 // }
 
+
+// Hot reload support is provided by InjectionHelper.swift

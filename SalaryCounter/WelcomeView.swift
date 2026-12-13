@@ -11,106 +11,170 @@ struct WelcomeView: View {
     
     @Binding var showWelcome: Bool
     
+    
+    
     var body: some View {
-        
-        VStack{
-         
-            Image("appiconimage")
-                .resizable()
-                .frame(width: 48, height: 48)
-                .cornerRadius(14)
-            Text(NSLocalizedString("Welcome to Salary Counter", comment: ""))
-                .font(.largeTitle)
-                .fontWeight(.bold)
-                .padding(.bottom, 40)
-                .multilineTextAlignment(.center)
-          
-            VStack(alignment: .leading,spacing: 20){
-                HighLightingView(
-                    icon: "dollarsign.circle.fill",
-                    iconColor: .blue,
-                    title: "Real-Time Earnings Count",
-                    description: "Watch your earnings increase in real time as you work."
-                    )
+        ZStack {
+//            Color.white
+//                .ignoresSafeArea()
+            
+            VStack(alignment: .leading) {
+                Spacer()
                 
-                HighLightingView(
-                    icon: "plus.square.fill.on.square.fill",
-                    iconColor: .green,
-                    title: "Widget",
-                    description: "Add the MotivCount widget to your Home Screen, or Standby Mode for instant motivation."
-                    )
-    
-                HighLightingView(
-                    icon:  "rectangle.fill.on.rectangle.angled.fill",
-                    iconColor: .orange,
-                    title: "Customizable Templates",
-                    description: "Various widget faces to choose."
-                    )
-    
-                HighLightingView(
-                    icon:  "lock",
-                    iconColor: .green,
-                    title: "Privacy First",
-                    description: "Your data stays private. MotivCount doesn’t track or store any personal information."
-                    )
-            }
-            .padding(36)
+                
+              
+                 
+                    ZStack{
+                        // Glow effect
+                        Circle()
+                            .fill(
+                                RadialGradient(
+                                    gradient: Gradient(colors: [
+                                        Color(red: 250/255, green: 158/255, blue: 62/255, opacity: 0.4),
+                                        Color(red: 250/255, green: 158/255, blue: 62/255, opacity: 0.0)
+                                    ]),
+                                    center: .center,
+                                    startRadius: 0,
+                                    endRadius: 100
+                                )
+                            )
+                            .frame(width: 200, height: 200)
+                            .blur(radius: 40)
+                            .offset(x: 20, y:20)
+                           
+                        // Coin illustration
+                        Image("welcome-coin")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 140, height: 140)
+                    }
+                   
+              
+                    // Title)
+                    Text(NSLocalizedString("Where Time Becomes Value", comment: ""))
+                        .font(.system(size: 34, weight: .bold))
+                        .tracking(0.4)
+                        .padding(.horizontal,24)
+
+           
+        
+          
             
-            Spacer()
-            
-            Button{
-               showWelcome = false
+                // Features card
+                
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(NSLocalizedString("Features in a glance", comment: ""))
+                        .font(.system(size: 15, weight: .semibold))
+                        .tracking(-0.23)
+                        .foregroundColor(.secondary)
+                    
+                    WelcomeFeatureRow(
+                        icon: "dollarsign.circle.fill",
+                        title: "Real-time Earnings Count"
+                    )
+                    
+                    WelcomeFeatureRow(
+                        icon: "widget.small",
+                        title: "Various Widget Faces"
+                    )
+                    
+                    WelcomeFeatureRow(
+                        icon: "lock.shield.fill",
+                        title: "All Data Is Stored Locally"
+                    )
+                }
+                .padding(24)
+                .padding(.bottom, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                
+                .background(
+                                   RoundedRectangle(cornerRadius: 16)
+                                       .fill(.ultraThinMaterial)
+                               )
+                .padding(.horizontal, 24)
+                .padding(.vertical,24)
+                
                
-            } label: {
-                Text("Get Started")
-                    .frame(maxWidth: .infinity)
+                
+             
+                
+                // Start button
+                Button {
+                    showWelcome = false
+                } label: {
+                    Text(NSLocalizedString("Start Counting", comment: ""))
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundColor(Color("White"))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 17)
+                        .background(Color("Primary"))
+                        .cornerRadius(16)
+                }
+                .padding(.horizontal, 26)
+                
+                Spacer()
+                    .frame(height: 34)
             }
-            .controlSize(.large)
-            .foregroundColor(Color("White"))
-            .buttonStyle(.borderedProminent)
-            .tint(Color("Primary"))
-            .padding(.bottom)
-            
-            
         }
-        .padding()
-       
+        
+        
+        
         
     }
     
-    
 }
 
-//MARK: - HighLightingView
-struct HighLightingView: View {
+// MARK: - Welcome Feature Row
+struct WelcomeFeatureRow: View {
     var icon: String
-    var iconColor: Color
     var title: String
-    var description: String
-
-
+    
     var body: some View {
-        HStack(alignment: .center, spacing: 16){
+        HStack(spacing: 12) {
             Image(systemName: icon)
-                .font(/*@START_MENU_TOKEN@*/.title/*@END_MENU_TOKEN@*/)
-                .foregroundColor(iconColor)
-                .symbolRenderingMode(.hierarchical)
-                .frame(width: 24, height: 24)
-
-            VStack(alignment: .leading){
-                Text(NSLocalizedString(title, comment: ""))
-                    .font(.headline)
-                Text(NSLocalizedString(description, comment: ""))
-                    .foregroundColor(Color("Secondary"))
-            }
+                .font(.title3)
+                .foregroundColor(.primary)
+                .frame(width: 15, alignment: .center)
+            
+            Text(NSLocalizedString(title, comment: ""))
+                .font(.body)
+                .tracking(-0.23)
+                .foregroundColor(.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .padding(.vertical, 8)
+        
     }
 }
+
+//// MARK: - Glass Card Modifier
+//struct GlassCardModifier: ViewModifier {
+//    func body(content: Content) -> some View {
+//        if #available(iOS 26, *) {
+//            content
+//            //                .background(
+//            //                    RoundedRectangle(cornerRadius: 16)
+//            //                        .fill(.ultraThinMaterial)
+//            //                )
+//            
+//            
+//                .glassEffect(in: RoundedRectangle(cornerRadius: 16))
+//        } else {
+//            content
+//                .background(
+//                    RoundedRectangle(cornerRadius: 16)
+//                        .fill(.ultraThinMaterial)
+//                )
+//            
+//        }
+//    }
+//}
+
 // MARK: - Preview
 #Preview {
-    Group{
-        WelcomeView(showWelcome:.constant(true) ).preferredColorScheme(.light)
-  
+    Group {
+        WelcomeView(showWelcome: .constant(true))
+            .preferredColorScheme(.light)
     }
-   
 }
+

@@ -1,4 +1,5 @@
 import SwiftUI
+
 import WidgetKit
 import StoreKit
 // import ActivityKit  // Commented out - Live Activity not configured
@@ -24,6 +25,8 @@ struct MainTabView: View {
     @StateObject var storeManager = StoreManager()
     @State private var newlyAddedWidgetIndex: Int? = nil
 
+  
+
     var body: some View {
         TabView {
             MyWidgetTab(earningModel: earningModel, storeManager: storeManager, newlyAddedWidgetIndex: $newlyAddedWidgetIndex)
@@ -44,6 +47,12 @@ struct MainTabView: View {
         .accentColor(Color("Primary"))
         .onAppear {
             performMigrationIfNeeded()
+
+            // Check if we should show review prompt
+            if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
+                ReviewRequestManager.shared.checkAndPromptReview(in: windowScene)
+            }
+
             WidgetCenter.shared.reloadAllTimelines()
             configureTabBarAppearance()
 
@@ -58,6 +67,7 @@ struct MainTabView: View {
             //     }
             // }
         }
+      
     }
 
     private func configureTabBarAppearance() {
@@ -117,6 +127,7 @@ struct MyWidgetTab: View {
     @State private var isFirstAppear: Bool = true
     @State private var needsInitialScroll: Bool = true
     @State private var animatingWidgetIndex: Int? = nil
+    @State private var carouselOpacity: Double = 0.0
 
     @AppStorage("hasPremiumAccess", store: UserDefaults(suiteName: "group.salarycounter")) var hasPremiumAccess: Bool = false
 
@@ -147,6 +158,10 @@ struct MyWidgetTab: View {
             _currentWidgetViewName = State(initialValue: widgetList[0])
         }
     }
+
+    #if DEBUG
+    @ObserveInjection var forceRedraw
+    #endif
 
     var body: some View {
         NavigationStack {
@@ -183,8 +198,36 @@ struct MyWidgetTab: View {
                 if isFirstAppear {
                     // Initialize colors for current widget
                     updateSelectedColor(currentWidgetName: currentWidgetViewName)
+
+                    // Ensure carousel scrolls to correct position on first launch
+                    // Must happen AFTER getSelectedWidgetListInUserDefaults to use the updated list
+                    if needsInitialScroll {
+                        // Use longer delay to ensure view is fully laid out
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                            // Recalculate the index based on the current widget list
+                            if let activeIndex = selectedWidgetViewList.firstIndex(of: activeWidgetFace) {
+                                // Force scroll even if it's the same index
+                                scrolledID = nil
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                                    scrolledID = activeIndex
+                                    selectedCarouselIndex = activeIndex
+                                    currentWidgetViewName = selectedWidgetViewList[activeIndex]
+
+                                    // Fade in carousel after positioning is complete
+                                    withAnimation(.easeIn(duration: 0.2)) {
+                                        carouselOpacity = 1.0
+                                    }
+                                }
+                            }
+                            needsInitialScroll = false
+                        }
+                    }
+
                     isFirstAppear = false
                 } else {
+                    // Not first appear - carousel should already be visible
+                    carouselOpacity = 1.0
+
                     // Check if a new widget was added from Gallery
                     if let newWidgetIndex = newlyAddedWidgetIndex {
                         // Scroll to the newly added widget with animation
@@ -209,6 +252,7 @@ struct MyWidgetTab: View {
                 // Save current state when leaving tab
             }
         }
+        .enableInjection()
     }
 
 
@@ -252,6 +296,7 @@ struct MyWidgetTab: View {
                 .safeAreaInset(edge: .trailing, spacing: 0) {
                     Color.clear.frame(width: sideInset)
                 }
+                .sensoryFeedback(.selection, trigger: scrolledID)
                 .onChange(of: scrolledID) { _, newID in
                     if let newID = newID, selectedWidgetViewList.indices.contains(newID) {
                         selectedCarouselIndex = newID
@@ -277,6 +322,7 @@ struct MyWidgetTab: View {
                 }
             }
             .frame(height: 280)
+            .opacity(carouselOpacity)
         }
     }
 
@@ -534,6 +580,10 @@ struct GalleryTab: View {
     @Binding var newlyAddedWidgetIndex: Int?
     @State private var selectedWidgetViewList: [String] = []
 
+    #if DEBUG
+    @ObserveInjection var forceRedraw
+    #endif
+
     var body: some View {
         NavigationStack {
             GalleryView(
@@ -550,6 +600,7 @@ struct GalleryTab: View {
             // This ensures deleted widgets from My Widget tab are reflected here
             loadSelectedWidgetList()
         }
+        .enableInjection()
     }
 
     private func loadSelectedWidgetList() {
@@ -564,133 +615,247 @@ struct SettingsTab: View {
     @ObservedObject var storeManager: StoreManager
     @State private var showGuideinSetting: Bool = false
     @State private var showEditSettings: Bool = false
+    @State private var showStorePayWall: Bool = false
+    @State private var showFAQs: Bool = false
     @AppStorage("hasPremiumAccess", store: UserDefaults(suiteName: "group.salarycounter")) var hasPremiumAccess: Bool = false
+    @AppStorage("showWelcome") var showWelcome: Bool = false
 
     var body: some View {
         NavigationStack {
-            List {
-                // Edit/Configure Section
-                Section {
+            ScrollView {
+                VStack(spacing: 12) {
+                    // Premium Card or Active Row
+                    if !hasPremiumAccess {
+                        premiumPromotionCard
+                            .padding(.horizontal, 20)
+                            .padding(.top, 20)
+                    }
+                    
+                    // Premium Row for active users
+                    else {
+                        HStack(spacing: 19) {
+                            Image(systemName: "dollarsign.circle.fill")
+                                .font(.system(size: 17))
+                                .foregroundColor(Color("Primary"))
+                                .frame(width: 17, height: 17)
+                            VStack(alignment: .leading, spacing: 4){
+                                Text(NSLocalizedString("MotivCount+", comment: ""))
+                                    .font(.system(size: 17, weight: .regular))
+                                    .foregroundColor(Color("Primary"))
+                                Text(NSLocalizedString("All features have been unlocked", comment: ""))
+                                    .font(.system(size: 15, weight: .regular))
+                                    .foregroundColor(.secondary)
+                                    .multilineTextAlignment(.leading)
+                            }
+
+
+                            Spacer()
+
+                            Text(NSLocalizedString("Active", comment: ""))
+                                .font(.system(size: 15, weight: .regular))
+                                .foregroundColor(.secondary)
+                        }
+                        .padding(16)
+                        .frame(maxWidth: .infinity)
+                        .background(Color(UIColor.secondarySystemGroupedBackground))
+                        .cornerRadius(16)
+                        .padding(.horizontal, 20)
+                    }
+
+
+                    // Redeem Code (only show for non-premium users)
+                    if !hasPremiumAccess {
+                        Button {
+                            if let url = URL(string: "https://apps.apple.com/redeem?ctx=offercodes&id=6670250582") {
+                                UIApplication.shared.open(url)
+                            }
+                        } label: {
+                            settingsRow(icon: "giftcard.fill", title: NSLocalizedString("Redeem Code", comment: ""))
+                        }
+                        .padding(.horizontal, 20)
+                    }
+
+                    // Edit Workday
                     Button {
                         showEditSettings = true
                     } label: {
-                        HStack {
-                            ZStack {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 19) {
                                 Image(systemName: "slider.horizontal.3")
-                                    .resizable()
-                                    .foregroundStyle(.blue)
-                            }
-                            .frame(width: 26, height: 26)
+                                    .font(.system(size: 17))
+                                    .foregroundColor(Color("Primary"))
+                                    .frame(width: 17, height: 17)
 
-                            Text("Edit Workday")
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(NSLocalizedString("Edit Workday", comment: ""))
+                                        .font(.system(size: 17, weight: .regular))
+                                        .foregroundColor(Color("Primary"))
+                                    Text(NSLocalizedString("Configure salary, workday and work time", comment: ""))
+                                        .font(.system(size: 15, weight: .regular))
+                                        .foregroundColor(.secondary)
+                                        .multilineTextAlignment(.leading)
+                                }
+
+                                Spacer()
+                            }
+                            .padding(16)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .background(Color(UIColor.secondarySystemGroupedBackground))
+                        .cornerRadius(16)
+                    }
+                    .padding(.horizontal, 20)
+
+                  
+                    // Change App Icon
+                    changeAppIconRow
+                        .padding(.horizontal, 20)
+
+                    // Help Us Section
+                    sectionHeader(title: NSLocalizedString("Help Us", comment: ""))
+                        .padding(.horizontal, 20)
+                        .padding(.top, 8)
+
+                    Link(destination: writeReview()) {
+                        settingsRow(icon: "heart.fill", title: NSLocalizedString("Rate The App", comment: ""))
+                    }
+                    .padding(.horizontal, 20)
+
+                    Button {
+                        shareApp()
+                    } label: {
+                        settingsRow(icon: "square.and.arrow.up", title: NSLocalizedString("Recommend to Friends", comment: ""))
+                    }
+                    .padding(.horizontal, 20)
+
+                    // Supports Section
+                    sectionHeader(title: NSLocalizedString("Supports", comment: ""))
+                        .padding(.horizontal, 20)
+                        .padding(.top, 8)
+
+                    Button {
+                        showFAQs = true
+                    } label: {
+                        settingsRow(icon: "questionmark.circle.fill", title: NSLocalizedString("FAQs", comment: ""))
+                    }
+                    .padding(.horizontal, 20)
+
+                    Link(destination: getLocalizedAppleURL(path: "guide/iphone/add-widgets-iphb8f1bf206/ios")) {
+                        settingsRow(icon: "plus.app.fill", title: NSLocalizedString("Add Home Screen Widget", comment: ""), showChevron: true)
+                    }
+                    .padding(.horizontal, 20)
+
+                    Link(destination: getLocalizedAppleURL(path: "guide/iphone/iph4d0e6c351/ios#iphf41752ab8")) {
+                        settingsRow(icon: "lock.iphone", title: NSLocalizedString("Add Lock Screen Widget", comment: ""), showChevron: true)
+                    }
+                    .padding(.horizontal, 20)
+
+                    Link(destination: getLocalizedAppleURL(path: "guide/iphone/iph878d77632/ios")) {
+                        settingsRow(icon: "rectangle.split.2x1", title: NSLocalizedString("Add Standby Widget", comment: ""), showChevron: true)
+                    }
+                    .padding(.horizontal, 20)
+
+                    Link(destination: URL(string: "https://sites.google.com/view/motivcountprivacypolicy/home")!) {
+                        settingsRow(icon: "shield.lefthalf.filled", title: NSLocalizedString("Privacy Policy", comment: ""), showChevron: true)
+                    }
+                    .padding(.horizontal, 20)
+
+                    Link(destination: getLocalizedAppleLegalURL(path: "legal/internet-services/itunes/dev/stdeula/")) {
+                        settingsRow(icon: "doc.text.fill", title: NSLocalizedString("Term of Use", comment: ""), showChevron: true)
+                    }
+                    .padding(.horizontal, 20)
+
+                    // Contact Section
+                    sectionHeader(title: NSLocalizedString("Contact", comment: ""))
+                        .padding(.horizontal, 20)
+                        .padding(.top, 8)
+
+                    Link(destination: getBugReportMailURL()) {
+                        HStack(spacing: 19) {
+                            Image(systemName: "ladybug")
+                                .font(.system(size: 17))
                                 .foregroundColor(Color("Primary"))
+                                .frame(width: 17, height: 17)
+
+                            Text(NSLocalizedString("Report Bugs", comment: ""))
+                                .font(.system(size: 17, weight: .regular))
+                                .foregroundColor(Color("Primary"))
+
+                            Spacer()
                         }
-                    }
-                }
+                        .padding(16)
 
-                // Premium + Promo Code
-                Section {
-                    if hasPremiumAccess {
-                        Row(icon: "dollarsign.circle.fill", iconColor: .orange, title: "MotivCount+", trailing: "Active")
-                    } else {
-                        NavigationLink {
-                            PaywallView(storeManager: storeManager, showStorePayWall: .constant(false), isInSettings: true)
-                        } label: {
-                            Row(icon: "dollarsign.circle.fill", iconColor: .orange, title: "MotivCount+")
+                        .frame(maxWidth: .infinity)
+                        .background(Color(UIColor.secondarySystemGroupedBackground))
+                        .cornerRadius(16)
+                    }
+                    .padding(.horizontal, 20)
+
+                    Link(destination: URL(string: "https://x.com/JeongtaeBae")!) {
+                        HStack(spacing: 19) {
+                            Image("icons-twitterx")
+
+                                .foregroundColor(Color("Primary"))
+                                .frame(width: 17, height: 17)
+
+                            Text(NSLocalizedString("Follow on X", comment: ""))
+                                .font(.system(size: 17, weight: .regular))
+                                .foregroundColor(Color("Primary"))
+
+                            Spacer()
+
+                            Text("@JeongTaeBae")
+                                .font(.system(size: 15, weight: .regular))
+                                .foregroundColor(.secondary)
                         }
+                        .padding(16)
+                        .frame(maxWidth: .infinity)
+                        .background(Color(UIColor.secondarySystemGroupedBackground))
+                        .cornerRadius(16)
                     }
+                    .padding(.horizontal, 20)
 
-//                    NavigationLink {
-//                        PromoCodeView()
-//                    } label: {
-//                        Row(icon: "app.gift.fill", iconColor: .red, title: "Promo Code")
-//                    }
+                    Link(destination: URL(string: "https://www.instagram.com/jeongpei/")!) {
+                        HStack(spacing: 19) {
+                            Image("icons-instagram")
+                                .foregroundColor(Color("Primary"))
+                                .frame(width: 17, height: 17)
 
-                    NavigationLink {
-                        AppIconCustomizerView(storeManager: storeManager)
-                    } label: {
-                        Row(icon: "app.badge.fill", iconColor: .purple, title: "Change App Icon")
-                    }
-                }
+                            Text(NSLocalizedString("Instagram", comment: ""))
+                                .font(.system(size: 17, weight: .regular))
+                                .foregroundColor(Color("Primary"))
 
-                // Helps
-                Section(header: Text("Helps")) {
-                    NavigationLink {
-                        GuideView(showGuideinSetting: $showGuideinSetting)
-                            .onAppear {
-                                showGuideinSetting = true
-                            }
-                    } label: {
-                        Row(icon: "plus.square.fill", iconColor: .blue, title: "Home Screen Widget")
-                    }
+                            Spacer()
 
-                    NavigationLink {
-                        Guide2View(showGuideinSetting: $showGuideinSetting)
-                            .onAppear {
-                                showGuideinSetting = true
-                            }
-                    } label: {
-                        Row(icon: "platter.2.filled.ipad.landscape", iconColor: .green, title: "StandBy Widget")
-                    }
-                }
-
-                // Rate Us
-                Section {
-                    Link(destination: writeReview(), label: {
-                        Row(icon: "hand.thumbsup.circle.fill", iconColor: .pink, title: "Rate Us")
-                    })
-                }
-
-                // Legal
-                Section {
-                    Link(destination: URL(string: "https://sites.google.com/view/motivcountprivacypolicy/home")!, label: {
-                        Row(icon: "hand.raised.square.fill", iconColor: .blue, title: "Privacy Policy")
-                    })
-
-                    Link(destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!, label: {
-                        Row(icon: "doc.circle.fill", iconColor: .green, title: "Terms & Conditions")
-                    })
-                }
-
-                // Contact & Social
-                Section {
-                    HStack {
-                        ZStack {
-                            Image(systemName: "envelope.circle.fill")
-                                .resizable()
-                                .foregroundStyle(.purple)
+                            Text("@JeongPei")
+                                .font(.system(size: 15, weight: .regular))
+                                .foregroundColor(.secondary)
                         }
-                        .frame(width: 26, height: 26)
-
-                        Text("Support")
-                            .foregroundColor(Color("Primary"))
-                        Spacer()
-                        Text("motivcount.app@gmail.com")
+                        .padding(16)
+                        .frame(maxWidth: .infinity)
+                        .background(Color(UIColor.secondarySystemGroupedBackground))
+                        .cornerRadius(16)
                     }
+                    .padding(.horizontal, 20)
 
-                    Link(destination: URL(string: "https://x.com/JeongtaeBae")!, label: {
-                        Row(icon: "", iconColor: Color("Primary"), title: "Follow me on X", trailing: "@JeongTaeBae", customIcon: "icons-twitterx")
-                    })
-
-                    Link(destination: URL(string: "https://www.instagram.com/jeongpei/")!, label: {
-                        Row(icon: "", iconColor: .pink, title: "Instagram", trailing: "@JeongPei", customIcon: "icons8-instagram")
-                    })
+                    // App Version
+                    VStack(spacing: 8) {
+                        Image("appiconimage")
+                            .resizable()
+                            .frame(width: 48, height: 48)
+                            .cornerRadius(14)
+                        Text(String(format: NSLocalizedString("Version %@", comment: ""), getAppVersion()))
+                            .font(.system(size: 13, weight: .regular))
+                            .foregroundColor(.secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 20)
+                    .padding(.bottom, 40)
                 }
-
-                // App Version
-                VStack {
-                    Image("appiconimage")
-                        .resizable()
-                        .frame(width: 48, height: 48)
-                        .cornerRadius(14)
-                    Text(String(format: NSLocalizedString("version %@", comment: ""), getAppVersion()))
-                        .foregroundColor(Color("Secondary"))
-                }
-                .frame(maxWidth: .infinity, alignment: .center)
-                .listRowBackground(Color.clear)
             }
-            .listStyle(.insetGrouped)
+            .background(Color(UIColor.systemGroupedBackground))
             .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.large)
             .sheet(isPresented: $showEditSettings) {
                 EditView(
                     wage: $earningModel.wage,
@@ -701,6 +866,205 @@ struct SettingsTab: View {
                     earningModel: earningModel
                 )
             }
+            .sheet(isPresented: $showStorePayWall) {
+                PaywallView(storeManager: storeManager, showStorePayWall: $showStorePayWall, isInSettings: true)
+            }
+            .sheet(isPresented: $showFAQs) {
+                FAQView()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+                // Re-check entitlements when returning from App Store redeem flow
+                storeManager.checkCurrentEntitlements()
+            }
+        }
+    }
+
+    // MARK: - Subviews
+
+    private var premiumPromotionCard: some View {
+        VStack(spacing: 28) {
+            HStack(spacing: 31) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(NSLocalizedString("Unlock all features", comment: ""))
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(Color("Primary"))
+                        .tracking(-0.43)
+
+                    Text(NSLocalizedString("Enjoy all widget faces and other features", comment: ""))
+                        .font(.system(size: 15, weight: .regular))
+                        .foregroundColor(.secondary)
+                        .tracking(-0.23)
+
+                    HStack(spacing: 3) {
+                        Text(storeManager.products.first?.displayPrice ?? "$1.99")
+                            .font(.system(size: 22, weight: .bold))
+                            .foregroundColor(Color("Primary"))
+                            .tracking(-0.26)
+
+                        Text(NSLocalizedString("/Lifetime", comment: ""))
+                            .font(.system(size: 15, weight: .regular))
+                            .foregroundColor(Color("Primary"))
+                            .tracking(-0.23)
+                    }
+                }
+                //.frame(maxWidth: 250)
+
+
+
+                Image("settings-coin")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 100, height: 100)
+            }
+
+            Button {
+                showStorePayWall = true
+            } label: {
+                Text(NSLocalizedString("Upgrade Now", comment: ""))
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundColor(Color("Primary"))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    .background(.clear)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16)
+                            .stroke(Color("Primary").opacity(0.2), lineWidth: 1)
+                    )
+                    .cornerRadius(16)
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity)
+        .background(Color(UIColor.secondarySystemGroupedBackground))
+        .cornerRadius(16)
+    }
+
+    private var changeAppIconRow: some View {
+        Group {
+            if hasPremiumAccess {
+                NavigationLink {
+                    AppIconCustomizerView()
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 19) {
+                            Image(systemName: "square.circle.fill")
+                                .font(.system(size: 17))
+                                .foregroundColor(Color("Primary"))
+                                .frame(width: 17, height: 17)
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(NSLocalizedString("Change App Icon", comment: ""))
+                                    .font(.system(size: 17, weight: .regular))
+                                    .foregroundColor(Color("Primary"))
+
+                                Text(NSLocalizedString("Change App Icon to your local currency symbol or other shapes", comment: ""))
+                                    .font(.system(size: 15, weight: .regular))
+                                    .foregroundColor(.secondary)
+                                    .multilineTextAlignment(.leading)
+
+                            }
+
+                            Spacer()
+                            
+                            
+
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 14))
+                                .foregroundColor(.secondary)
+                        }
+                        .padding(16)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .background(Color(UIColor.secondarySystemGroupedBackground))
+                    .cornerRadius(16)
+                }
+            } else {
+                Button {
+                    showStorePayWall = true
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 19) {
+                            Image(systemName: "square.circle.fill")
+                                .font(.system(size: 17))
+                                .foregroundColor(Color("Primary"))
+                                .frame(width: 17, height: 17)
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(NSLocalizedString("Change App Icon", comment: ""))
+                                    .font(.system(size: 17, weight: .regular))
+                                    .foregroundColor(Color("Primary"))
+
+                                Text(NSLocalizedString("Change App Icon to your local currency symbol or other shapes", comment: ""))
+                                    .font(.system(size: 15, weight: .regular))
+                                    .foregroundColor(.secondary)
+                                    .multilineTextAlignment(.leading)
+                            }
+
+                            Spacer()
+
+                            Image(systemName: "lock")
+                                .font(.system(size: 14))
+                                .foregroundColor(.secondary)
+                        }
+                        .padding(16)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .background(Color(UIColor.secondarySystemGroupedBackground))
+                    .cornerRadius(16)
+                }
+            }
+        }
+    }
+
+    private func sectionHeader(title: String) -> some View {
+        Text(title)
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func settingsRow(icon: String, title: String, showChevron: Bool = false) -> some View {
+        HStack(spacing: 19) {
+            Image(systemName: icon)
+                .font(.system(size: 17))
+                .foregroundColor(Color("Primary"))
+                .frame(width: 17, height: 17)
+
+            Text(title)
+                .font(.system(size: 17, weight: .regular))
+                .foregroundColor(Color("Primary"))
+
+            Spacer()
+
+            if showChevron {
+                Image(systemName: "arrow.up.forward")
+                    .font(.system(size: 14))
+                    .foregroundColor(.secondary)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity)
+        .background(Color(UIColor.secondarySystemGroupedBackground))
+        .cornerRadius(16)
+    }
+
+    // MARK: - Functions
+
+    private func shareApp() {
+        let appURL = URL(string: "https://apps.apple.com/app/id6670250582")!
+        let activityVC = UIActivityViewController(
+            activityItems: [
+                "Check out MotivCount - Track your earnings in real time!",
+                appURL
+            ],
+            applicationActivities: nil
+        )
+
+        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+           let window = windowScene.windows.first,
+           let rootVC = window.rootViewController {
+            activityVC.popoverPresentationController?.sourceView = rootVC.view
+            rootVC.present(activityVC, animated: true)
         }
     }
 
@@ -719,6 +1083,42 @@ struct SettingsTab: View {
         }
         return ""
     }
+
+    private func getBugReportMailURL() -> URL {
+        let email = "motivcount.app@gmail.com"
+        let subject = NSLocalizedString("Bug Report - MotivCount", comment: "")
+
+        // Get device information
+        let appVersion = getAppVersion()
+        let iOSVersion = UIDevice.current.systemVersion
+        let deviceModel = UIDevice.current.model
+        let deviceName = UIDevice.current.name
+
+        // Get more detailed device info
+        var systemInfo = utsname()
+        uname(&systemInfo)
+        let machineMirror = Mirror(reflecting: systemInfo.machine)
+        let identifier = machineMirror.children.reduce("") { identifier, element in
+            guard let value = element.value as? Int8, value != 0 else { return identifier }
+            return identifier + String(UnicodeScalar(UInt8(value)))
+        }
+
+        let body = String(format: NSLocalizedString("bug_report_email_body", comment: ""),
+                         appVersion, iOSVersion, deviceModel, deviceName, identifier)
+
+        // URL encode the subject and body
+        let encodedSubject = subject.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        let encodedBody = body.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+
+        let mailtoString = "mailto:\(email)?subject=\(encodedSubject)&body=\(encodedBody)"
+
+        guard let mailtoURL = URL(string: mailtoString) else {
+            // Fallback to simple mailto if encoding fails
+            return URL(string: "mailto:\(email)")!
+        }
+
+        return mailtoURL
+    }
 }
 
 // MARK: - Row
@@ -729,6 +1129,10 @@ struct Row: View {
 
     var trailing: String?
     var customIcon: String?
+
+    #if DEBUG
+    @ObserveInjection var forceRedraw
+    #endif
 
     var body: some View {
         HStack() {
@@ -750,6 +1154,7 @@ struct Row: View {
                     .foregroundStyle(Color("Secondary"))
             }
         }
+        .enableInjection()
     }
 }
 
@@ -764,23 +1169,29 @@ struct AnimatedWidgetCard: View {
 
     @State private var animationScale: CGFloat = 0
 
+    #if DEBUG
+    @ObserveInjection var forceRedraw
+    #endif
+
     var body: some View {
+        let widgetTheme: WidgetTheme = {
+            if let themeRawValue = UserDefaults(suiteName: "group.salarycounter")?.string(forKey: "widgetTheme_\(widgetViewName)"),
+               let theme = WidgetTheme(rawValue: themeRawValue) {
+                return theme
+            } else {
+                return WidgetTheme.defaultTheme(for: widgetViewName)
+            }
+        }()
+        let shadowColor = widgetTheme.colors(for: widgetViewName).background
+
         SalaryCounterWidgetView(entry: entry)
             .frame(width: 158, height: 158)
             .background(
-                Group {
-                    // Check if user has selected a theme for this widget
-                    if let themeRawValue = UserDefaults(suiteName: "group.salarycounter")?.string(forKey: "widgetTheme_\(widgetViewName)"),
-                       let theme = WidgetTheme(rawValue: themeRawValue) {
-                        theme.colors(for: widgetViewName).backgroundView()
-                    } else {
-                        WidgetTheme.defaultTheme(for: widgetViewName).colors(for: widgetViewName).backgroundView()
-                    }
-                }
+                widgetTheme.colors(for: widgetViewName).backgroundView()
             )
             .cornerRadius(26.58)
             .scaleEffect(scale * animationScale)
-            .shadow(color: Color.black.opacity(0.3), radius: shadowRadius, x: 0, y: 4)
+            .shadow(color: shadowColor.opacity(0.3), radius: shadowRadius, x: 0, y: 4)
             .animation(.easeInOut(duration: 0.3), value: isCentered)
             .onAppear {
                 if isAnimating {
@@ -800,8 +1211,13 @@ struct AnimatedWidgetCard: View {
                     animationScale = 1
                 }
             }
+        .enableInjection()
     }
+    
 }
+
+
+
 
 // MARK: - Preview
 #Preview("ContentView") {
@@ -815,6 +1231,9 @@ struct AnimatedWidgetCard: View {
     MyWidgetTab(earningModel: earningModel, storeManager: storeManager, newlyAddedWidgetIndex: .constant(nil))
 }
 
-#Preview("Main Tab View") {
-    MainTabView()
+#Preview("Settings View") {
+    let earningModel = EarningModel()
+    let storeManager = StoreManager()
+    SettingsTab(earningModel: earningModel, storeManager: storeManager)
+        .preferredColorScheme(.dark)
 }

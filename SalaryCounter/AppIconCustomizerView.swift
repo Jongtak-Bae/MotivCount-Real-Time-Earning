@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct AppIconCustomizerView: View {
-    @ObservedObject var storeManager: StoreManager
+
     @StateObject private var iconManager = AppIconManager.shared
     @State private var selectedIcon: AppIcon
     @State private var showPaywall = false
@@ -19,41 +19,31 @@ struct AppIconCustomizerView: View {
     @Environment(\.colorScheme) var colorScheme
     @AppStorage("hasPremiumAccess", store: UserDefaults(suiteName: "group.salarycounter")) var hasPremiumAccess: Bool = false
 
-    init(storeManager: StoreManager) {
-        self.storeManager = storeManager
-        _selectedIcon = State(initialValue: AppIconManager.shared.currentIcon)
+    // Explicit initializer to allow previews and callers to set an initial icon
+    init(selectedIcon: AppIcon? = nil) {
+        // Initialize the _selectedIcon State with a default of the current icon
+        _selectedIcon = State(initialValue: selectedIcon ?? AppIconManager.shared.currentIcon)
     }
 
     var body: some View {
-        NavigationView {
-            ZStack {
-                Color(.systemBackground)
-                    .ignoresSafeArea()
+        ZStack {
+           
 
-                VStack(spacing: 0) {
-                    Spacer()
-                        .frame(height: 60)
+            VStack(spacing: 0) {
+                Spacer()
 
-                    // Large app icon preview
-                    iconPreview
-                        .padding(.bottom, 80)
+                // App icon preview centered
+                iconPreview
 
-                    // Symbol grid (4x2)
-                    symbolGrid
-                        .padding(.horizontal, 40)
+                Spacer()
 
-                    Spacer()
-
-                    // Change button
-                    changeIconButton
-                        .padding(.horizontal, 100)
-                        .padding(.bottom, 60)
-                }
+                // Symbol selection and button at bottom
+                symbolSelectionWithButton
             }
-         
         }
+        .toolbar(.hidden, for: .tabBar)
         .sheet(isPresented: $showPaywall) {
-            PaywallView(storeManager: storeManager, showStorePayWall: $showPaywall)
+            PaywallView(storeManager: StoreManager(), showStorePayWall: $showPaywall)
         }
         .alert("Icon Change Failed", isPresented: $showErrorAlert) {
             Button("OK", role: .cancel) { }
@@ -68,22 +58,57 @@ struct AppIconCustomizerView: View {
         Image(selectedIcon.previewImageName)
             .resizable()
             .aspectRatio(contentMode: .fit)
-            .frame(width: 100, height: 100)
-            .cornerRadius(22)
-            .shadow(color: colorScheme == .dark ? Color.black.opacity(0.5) : Color.black.opacity(0.15), radius: 8, x: 0, y: 4)
+            .frame(width: 200, height: 200)
+            .cornerRadius(42.857)
+            .shadow(color: .black.opacity(0.15), radius: 20, x: 0, y: 8)
+    }
+
+    private var symbolSelectionWithButton: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 44) {
+                // "Choose Symbols" label
+                Text("Choose Symbols")
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundColor(.secondary)
+                    .tracking(-0.23)
+
+                // Symbol grid
+                symbolGrid
+
+                // Change App Icon Button
+                changeIconButton
+            }
+            .padding(.top, 24)
+            .padding(.bottom, 48)
+            .padding(.horizontal, 24)
+        }
+        .frame(maxWidth: .infinity)
+        .background(
+            Group {
+                if #available(iOS 26.0, *) {
+                    RoundedRectangle(cornerRadius: 20)
+                        .fill(.ultraThinMaterial)
+                        .glassEffect(in: RoundedRectangle(cornerRadius: 20))
+                } else {
+                    RoundedRectangle(cornerRadius: 20)
+                        .fill(.ultraThinMaterial)
+                }
+            }
+            .ignoresSafeArea(edges: .bottom)
+        )
     }
 
     private var symbolGrid: some View {
         let symbols: [AppIcon] = [.default, .icon1, .icon2, .icon3, .icon4, .icon5, .icon6, .icon7]
 
         return VStack(spacing: 24) {
-            HStack(spacing: 32) {
+            HStack(spacing: 48) {
                 ForEach(symbols.prefix(4), id: \.self) { icon in
                     symbolButton(for: icon)
                 }
             }
 
-            HStack(spacing: 32) {
+            HStack(spacing: 48) {
                 ForEach(symbols.suffix(4), id: \.self) { icon in
                     symbolButton(for: icon)
                 }
@@ -93,39 +118,24 @@ struct AppIconCustomizerView: View {
 
     private func symbolButton(for icon: AppIcon) -> some View {
         let isSelected = selectedIcon == icon
-        let isLocked = icon.requiresPremium && !hasPremiumAccess
 
         return ZStack {
-            // Selection indicator (grey circle)
-            if isSelected {
-                Circle()
-                    .fill(colorScheme == .dark ? Color.white.opacity(0.15) : Color.gray.opacity(0.2))
-                    .frame(width: 48, height: 48)
-            }
+            // Background circle
+            Circle()
+                .fill(Color("White"))
+                .frame(width: 56, height: 56)
+                .overlay(
+                    Circle()
+                        .strokeBorder(Color("Primary"), lineWidth: isSelected ? 4 : 0)
+                )
 
             // Symbol image
             Image(icon.symbolImageName)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 32, height: 32)
-                .foregroundStyle(colorScheme == .dark ? Color.white : Color.black)
-                .opacity(isLocked ? 0.4 : 1.0)
+                .foregroundStyle(Color("Primary"))
 
-            // Lock overlay for premium icons
-            if isLocked {
-                VStack {
-                    Spacer()
-                    HStack {
-                        Spacer()
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 10))
-                            .foregroundColor(.white)
-                            .padding(3)
-                            .background(Circle().fill(colorScheme == .dark ? Color.white.opacity(0.3) : Color.black.opacity(0.6)))
-                    }
-                }
-                .frame(width: 32, height: 32)
-            }
         }
         .frame(width: 48, height: 48)
         .onTapGesture {
@@ -135,14 +145,14 @@ struct AppIconCustomizerView: View {
 
     private var changeIconButton: some View {
         let isCurrentIcon = selectedIcon == iconManager.currentIcon
-        let buttonBackground = isCurrentIcon ? Color.gray : Color.primary
+        let buttonBackground = isCurrentIcon ? Color.gray : Color.black
 
         return Button(action: {
             changeIcon()
         }) {
             Text(NSLocalizedString("Change App Icon", comment: ""))
-                .font(.system(size: 18, weight: .medium))
-                .foregroundColor(colorScheme == .dark ? .black : .white)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 17)
                 .background(buttonBackground)
@@ -198,11 +208,11 @@ struct AppIconCustomizerView: View {
 
 // MARK: - Preview
 #Preview("Light Mode") {
-    AppIconCustomizerView(storeManager: StoreManager())
+    AppIconCustomizerView()
         .preferredColorScheme(.light)
 }
 
 #Preview("Dark Mode") {
-    AppIconCustomizerView(storeManager: StoreManager())
+    AppIconCustomizerView()
         .preferredColorScheme(.dark)
 }

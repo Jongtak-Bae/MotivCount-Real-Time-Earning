@@ -51,7 +51,7 @@ enum WidgetTheme: String, CaseIterable, Identifiable {
             return [.theme1, .theme2, .theme3, .theme4]
         case "Progress Bar", "CLI":
             return [.theme1, .theme2]  // Only 2 themes supported
-        case "Gold Coin", "Dollars":
+        case "Gold Coin", "Dollars", "FIFA26 USA", "FIFA26 CA", "FIFA26 ARG", "FIFA26 GER", "FIFA26 ITA":
             return [.theme1]
         default:
             return [.theme1, .theme2, .theme3]
@@ -81,6 +81,16 @@ enum WidgetTheme: String, CaseIterable, Identifiable {
             return cliColors()
         case "Digi Pet":
             return digiPetColors()
+        case "FIFA26 USA":
+            return fifa26USAColors()
+        case "FIFA26 CA":
+            return fifa26CAColors()
+        case "FIFA26 ARG":
+            return fifa26ARGColors()
+        case "FIFA26 GER":
+            return fifa26GERColors()
+        case "FIFA26 ITA":
+            return fifa26ITAColors()
         default:
             return WidgetThemeColors()
         }
@@ -405,6 +415,51 @@ enum WidgetTheme: String, CaseIterable, Identifiable {
                 textSecondary: Color.white.opacity(0.6)
             )
         }
+    }
+
+    // MARK: - FIFA26 USA Theme Colors
+    private func fifa26USAColors() -> WidgetThemeColors {
+        return WidgetThemeColors(
+            background: Color(hex: 0xF8E8E8),
+            textPrimary: Color(hex: 0xE63D3D),
+            textSecondary: Color(hex: 0x3D4F79)
+        )
+    }
+
+    // MARK: - FIFA26 CA Theme Colors
+    private func fifa26CAColors() -> WidgetThemeColors {
+        return WidgetThemeColors(
+            background: Color(hex: 0xC13A3A),
+            textPrimary: Color(hex: 0xE63D3D),
+            textSecondary: Color(hex: 0x2C2C2C)
+        )
+    }
+
+    // MARK: - FIFA26 ARG Theme Colors
+    private func fifa26ARGColors() -> WidgetThemeColors {
+        return WidgetThemeColors(
+            background: Color(hex: 0xF4F7FF),
+            textPrimary: Color(hex: 0xB59D55),
+            textSecondary: Color(hex: 0x47577A)
+        )
+    }
+
+    // MARK: - FIFA26 GER Theme Colors
+    private func fifa26GERColors() -> WidgetThemeColors {
+        return WidgetThemeColors(
+            background: Color(hex: 0xF4F7FF),
+            textPrimary: Color(hex: 0x9F2E29),
+            textSecondary: Color(hex: 0x343132)
+        )
+    }
+
+    // MARK: - FIFA26 ITA Theme Colors
+    private func fifa26ITAColors() -> WidgetThemeColors {
+        return WidgetThemeColors(
+            background: Color(hex: 0x4872D4),
+            textPrimary: Color(hex: 0xEAC785),
+            textSecondary: Color(hex: 0xEAC785)
+        )
     }
 }
 

@@ -12,6 +12,7 @@ import WidgetKit
 struct AccessoryCircularView: View {
     var entry: SalaryCounterWidgetEntry
     
+
     var body: some View {
      
         
@@ -40,6 +41,7 @@ struct AccessoryCircularView: View {
                     Color.clear // Use clear color or customize as needed
                 }
         }
+       
        
     }
     
@@ -92,6 +94,7 @@ struct AccessoryRectangularWidget: View {
 // MARK: - Inline
 struct AccessoryInlineWidget: View {
     var entry: SalaryCounterWidgetEntry
+
     var body: some View {
        
         
@@ -107,6 +110,7 @@ struct AccessoryInlineWidget: View {
         } else {
             Text("Get MotivCount+ to use this feature")
         }
+        
         
     }
 }

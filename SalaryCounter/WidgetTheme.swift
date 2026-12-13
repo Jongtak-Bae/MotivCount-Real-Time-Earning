@@ -27,7 +27,7 @@ enum WidgetTheme: String, CaseIterable, Identifiable {
     // Get default theme for a widget face
     static func defaultTheme(for widgetFace: String) -> WidgetTheme {
         switch widgetFace {
-        case "Progress Ring", "Money Money", "Progress Dot", "Progress Bar", "Dollars":
+        case "Progress Ring", "Money Money", "Progress Dot", "Progress Circle", "Progress Bar Glass", "Progress Bar", "Dollars", "Minimal":
             return .theme1
         case "Game Life":
             return .theme1
@@ -39,6 +39,12 @@ enum WidgetTheme: String, CaseIterable, Identifiable {
             return .theme1
         case "Digi Pet":
             return .theme1
+        case "Scale":
+            return .theme1
+        case "Calculator":
+            return .theme1
+        case "Radio":
+            return .theme1
         default:
             return .theme1
         }
@@ -49,10 +55,12 @@ enum WidgetTheme: String, CaseIterable, Identifiable {
         switch widgetFace {
         case "Game Life", "Digi Pet":
             return [.theme1, .theme2, .theme3, .theme4]
-        case "Progress Bar", "CLI":
+        case "Progress Bar", "CLI", "Calculator":
             return [.theme1, .theme2]  // Only 2 themes supported
-        case "Gold Coin", "Dollars", "Vintage":
+        case "Gold Coin", "Dollars", "Vintage", "Scale", "Radio", "Minimal","Progress Bar Glass", "FIFA26 USA", "FIFA26 CA", "FIFA26 ARG", "FIFA26 GER", "FIFA26 ITA":
             return [.theme1]
+        case "Progress Circle" :
+            return [.theme1, .theme2, .theme3]  // 3 themes
         default:
             return [.theme1, .theme2, .theme3]
         }
@@ -67,6 +75,10 @@ enum WidgetTheme: String, CaseIterable, Identifiable {
             return moneyMoneyColors()
         case "Progress Dot":
             return progressDotColors()
+        case "Progress Circle":
+            return progressCircleColors()
+        case "Progress Bar Glass":
+            return progressBarGlassColors()
         case "Progress Bar":
             return progressBarColors()
         case "Dollars":
@@ -81,6 +93,24 @@ enum WidgetTheme: String, CaseIterable, Identifiable {
             return cliColors()
         case "Digi Pet":
             return digiPetColors()
+        case "Scale":
+            return scaleColors()
+        case "Calculator":
+            return calculatorColors()
+        case "Radio":
+            return radioColors()
+        case "Minimal":
+            return minimalColor()
+        case "FIFA26 USA":
+            return fifa26USAColors()
+        case "FIFA26 CA":
+            return fifa26CAColors()
+        case "FIFA26 ARG":
+            return fifa26ARGColors()
+        case "FIFA26 GER":
+            return fifa26GERColors()
+        case "FIFA26 ITA":
+            return fifa26ITAColors()
         default:
             return WidgetThemeColors()
         }
@@ -92,6 +122,17 @@ enum WidgetTheme: String, CaseIterable, Identifiable {
         case .theme1:
             return WidgetThemeColors(
                 background: .clear,
+                backgroundGradient: [Color(hex: 0xE1F6E3), Color(hex: 0xB8D2BA)],  // light green
+                gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
+                ringColor: Color(hex: 0x0E8D1B),   // green
+                trackColor: Color(hex: 0x0E8D1B).opacity(0.2),
+                textPrimary: Color(hex: 0x1A1A1A),
+                textSecondary: Color(hex: 0x1A1A1A).opacity(0.6)
+               
+            )
+        case .theme2:
+            return WidgetThemeColors(
+                background: .clear,
                 backgroundGradient: [Color(hex: 0x22A32F), Color(hex: 0x268930)],  // green
                 gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
                 ringColor: Color(hex: 0xFCF438),   // Yellow
@@ -99,20 +140,10 @@ enum WidgetTheme: String, CaseIterable, Identifiable {
                 textPrimary: Color.white, // White
                 textSecondary: Color.white.opacity(0.6)
             )
-        case .theme2:
-            return WidgetThemeColors(
-                background: .clear,
-                backgroundGradient: [Color(hex: 0xE1F6E3), Color(hex: 0xB8D2BA)],  // light green
-                gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
-                ringColor: Color(hex: 0x0E8D1B),   // green
-                trackColor: Color(hex: 0x0E8D1B).opacity(0.2),
-                textPrimary: Color(hex: 0x1A1A1A),
-                textSecondary: Color(hex: 0x1A1A1A).opacity(0.6)
-            )
         case .theme3:
             return WidgetThemeColors(
                 background: .clear,
-                backgroundGradient: [Color(hex: 0x2A2A2A), Color(hex: 0x000000)],  // Dark grey to black gradient
+                backgroundGradient: [Color(hex: 0x2C2D30), Color(hex: 0x131315)],
                 gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
                 ringColor: Color(hex: 0x22A32F),   // Green
                 trackColor: Color.white.opacity(0.2),
@@ -130,25 +161,26 @@ enum WidgetTheme: String, CaseIterable, Identifiable {
         case .theme1:
             return WidgetThemeColors(
                 background: .clear,
+                backgroundGradient: [Color(hex: 0xEBE5F6), Color(hex: 0xC8BADF)],  // Light purple
+                gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
+                accentColor: Color(hex: 0x5A5A5A), // Darker Grey
+                textPrimary: Color(hex: 0x7141C0),
+                textSecondary: Color(hex: 0x7141C0).opacity(0.6)
+                
+            )
+        case .theme2:
+            return WidgetThemeColors(
+                background: .clear,
                 backgroundGradient: [Color(hex: 0x8A56DE), Color(hex: 0x6F3FBE)],  // purple
                 gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
                 accentColor: Color(hex: 0xFFAA00), // Golden
                 textPrimary: Color.white,
                 textSecondary: Color.white.opacity(0.6)
             )
-        case .theme2:
-            return WidgetThemeColors(
-                background: .clear,
-                backgroundGradient: [Color(hex: 0xEBE5F6), Color(hex: 0xC8BADF)],  // Light purple
-                gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
-                accentColor: Color(hex: 0x5A5A5A), // Darker Grey
-                textPrimary: Color(hex: 0x7141C0),
-                textSecondary: Color(hex: 0x7141C0).opacity(0.6)
-            )
         case .theme3:
             return WidgetThemeColors(
                 background: .clear,
-                backgroundGradient: [Color(hex: 0x2A2A2A), Color(hex: 0x000000)],  // Dark grey to black gradient
+                backgroundGradient: [Color(hex: 0x2C2D30), Color(hex: 0x131315)],
                 gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
                 accentColor: Color(hex: 0x1A1A1A), // Very Dark Grey
                 textPrimary: Color.white,
@@ -165,29 +197,106 @@ enum WidgetTheme: String, CaseIterable, Identifiable {
         case .theme1:
             return WidgetThemeColors(
                 background: .clear,
+                backgroundGradient: [Color(hex: 0xFFE7DD), Color(hex: 0xF8CEBC)],
+                gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
+                dotColor: Color(hex: 0xE87645),
+                textPrimary: Color(hex: 0x1A1A1A),
+                textSecondary: Color(hex: 0x1A1A1A).opacity(0.6)
+
+            )
+        case .theme2:
+            return WidgetThemeColors(
+                background: .clear,
                 backgroundGradient: [Color(hex: 0xE87645), Color(hex: 0xD85821)],  //orange
                 gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
                 dotColor: Color.white,
                 textPrimary: Color.white,
                 textSecondary: Color.white.opacity(0.6)
             )
-        case .theme2:
-            return WidgetThemeColors(
-                background: .clear,
-                backgroundGradient: [Color(hex: 0xFFE7DD), Color(hex: 0xF8CEBC)],
-                gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
-                dotColor: Color(hex: 0xE87645),
-                textPrimary: Color(hex: 0x1A1A1A),
-                textSecondary: Color(hex: 0x1A1A1A).opacity(0.6)
-            )
         case .theme3:
             return WidgetThemeColors(
                 background: .clear,
-                backgroundGradient: [Color(hex: 0x2A2A2A), Color(hex: 0x000000)],
+                backgroundGradient: [Color(hex: 0x2C2D30), Color(hex: 0x131315)],
                 gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
                 dotColor: Color(hex: 0xE87645),
                 textPrimary: Color.white,
                 textSecondary: Color.white.opacity(0.8)
+            )
+        case .theme4:
+            return WidgetThemeColors()  // Not used for this widget
+        }
+    }
+
+    // MARK: - Progress Circle Theme Colors
+    private func progressCircleColors() -> WidgetThemeColors {
+        switch self {
+        case .theme1:
+            return WidgetThemeColors(
+                background: .clear,
+                backgroundGradient: [Color(hex: 0xDDE9FF), Color(hex: 0xBCC3F8)],  // Light blue
+                gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
+                ringColor: Color(hex: 0x5B6D9E),   // Dark blue
+                trackColor: Color(hex: 0x5B6D9E).opacity(0.2),
+                textPrimary: Color(hex: 0x1A1A1A),
+                textSecondary: Color(hex: 0x1A1A1A).opacity(0.5)
+            )
+        case .theme2:
+            return WidgetThemeColors(
+                background: .clear,
+                backgroundGradient: [Color(hex: 0x647ED4), Color(hex: 0x4961B0)],  // dark blue
+                gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
+                ringColor: .white,
+                trackColor: .black.opacity(0.2),
+                textPrimary: .white,
+                textSecondary: .white.opacity(0.5)
+            )
+        case .theme3:
+            return WidgetThemeColors(
+                background: .clear,
+                backgroundGradient: [Color(hex: 0x3E3F42), Color(hex: 0x1C1D1E)],  // black
+                gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
+                ringColor: .white,
+                trackColor: .black.opacity(0.2),
+                textPrimary: .white,
+                textSecondary: .white.opacity(0.5)
+            )
+        case .theme4:
+            return WidgetThemeColors()  // Not used for this widget
+        }
+    }
+
+    // MARK: - Progress Bar Glass Theme Colors
+    private func progressBarGlassColors() -> WidgetThemeColors {
+        switch self {
+        case .theme1:
+            return WidgetThemeColors(
+                background: Color(hex: 0xEAF4FF),
+                backgroundGradient: [Color(hex: 0xFFFFFF), Color(hex: 0xEAF4FF)],  // White to light blue
+                gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
+                progressColor: Color.clear,  // Not used - we use progressGradient instead
+                progressGradient: [Color(hex: 0xB2DEFF).opacity(0.6), Color(hex: 0x27577B).opacity(0.6)],  // Blue glass gradient
+                textPrimary: Color(hex: 0x859AAA),
+                textSecondary: Color(hex: 0x859AAA).opacity(0.5)
+            )
+        case .theme2:
+            return WidgetThemeColors(
+                background: .clear,
+                backgroundGradient: [Color(hex: 0xFFFFFF), Color(hex: 0xFFEAF4)],  // White to light pink
+                gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
+                progressColor: Color.clear,
+                progressGradient: [Color(hex: 0xFFB2DE).opacity(0.6), Color(hex: 0x7B2757).opacity(0.6)],  // Pink glass gradient
+                textPrimary: Color(hex: 0xAA859A),
+                textSecondary: Color(hex: 0xAA859A).opacity(0.5)
+            )
+        case .theme3:
+            return WidgetThemeColors(
+                background: .clear,
+                backgroundGradient: [Color(hex: 0xFFFFFF), Color(hex: 0xF4FFEA)],  // White to light green
+                gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
+                progressColor: Color.clear,
+                progressGradient: [Color(hex: 0xDEFFB2).opacity(0.6), Color(hex: 0x577B27).opacity(0.6)],  // Green glass gradient
+                textPrimary: Color(hex: 0x9AAA85),
+                textSecondary: Color(hex: 0x9AAA85).opacity(0.5)
             )
         case .theme4:
             return WidgetThemeColors()  // Not used for this widget
@@ -253,7 +362,7 @@ enum WidgetTheme: String, CaseIterable, Identifiable {
         switch self {
         case .theme1:
             return WidgetThemeColors(
-                background: .clear,
+                background: Color(hex: 0xCFD7E5),
                 backgroundGradient: [Color(hex: 0xD7D7D7), Color(hex: 0xBCBCBC)], //grey
                 accentGradient: [Color(hex: 0x8B839D), Color(hex: 0x686277)],// purple
                 imageSuffix: nil
@@ -370,7 +479,7 @@ enum WidgetTheme: String, CaseIterable, Identifiable {
                 backgroundGradient: [Color(hex: 0xBEDDF4), Color(hex: 0x799FBC)],  // Light blue to darker blue
                 gradientType: .linear(startPoint: .top, endPoint: .bottom),
                 accentGradient: [Color(hex: 0xC2DBED), Color(hex: 0x516C7E)]
-              
+
             )
         case .theme2:  // Yellow
             return WidgetThemeColors(
@@ -395,6 +504,114 @@ enum WidgetTheme: String, CaseIterable, Identifiable {
             )
         }
     }
+
+    // MARK: - Scale Theme Colors
+    private func scaleColors() -> WidgetThemeColors {
+        // Only theme1 - Gray/Silver (default from Figma)
+        return WidgetThemeColors(
+            background: Color(hex: 0xCFD7E5),
+            backgroundGradient: [Color(hex: 0xDAE2E6), Color(hex: 0xC3CBD0)],
+            gradientType: .linear(startPoint: .top, endPoint: .bottom),
+            textPrimary: Color.black.opacity(0.8),
+            textSecondary: Color.black.opacity(0.6)
+        )
+    }
+
+    // MARK: - Calculator Theme Colors
+    private func calculatorColors() -> WidgetThemeColors {
+        switch self {
+        case .theme1:  // Blue
+            return WidgetThemeColors(
+                background: Color(hex: 0x485D6E),
+                backgroundGradient: [Color(hex: 0x6792B5), Color(hex: 0x485D6E)],
+                gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
+                accentGradient: [Color(hex: 0x444248), Color(hex: 0x36353A)],
+                accentColor: Color(hex: 0xEE7E91),
+                button: Color(hex: 0xB0C3D6),
+
+            )
+        case .theme2:  // Grey
+            return WidgetThemeColors(
+                background: Color(hex: 0xCFD7E5),
+                backgroundGradient: [Color(hex: 0xB6B6B6), Color(hex: 0x797979)],
+                gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
+                accentGradient: [Color(hex: 0x908F94), Color(hex: 0x5B5A5E)],
+                accentColor: Color(hex: 0xE7985B),
+                button: Color(hex: 0xC5C7C8),
+
+            )
+        default:
+            return calculatorColors()  // Fallback to theme1
+        }
+    }
+
+    // MARK: - Radio Theme Colors
+    private func radioColors() -> WidgetThemeColors {
+        // Only theme1 - Light green (default from Figma)
+        return WidgetThemeColors(
+            background: .clear,
+            backgroundGradient: [Color(hex: 0xE3ECE0), Color(hex: 0xD1E1CB)],
+            gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
+            textPrimary: Color(hex: 0xCCCCCC),
+            textSecondary: Color(hex: 0xCCCCCC)
+        )
+    }
+
+    // MARK: - FIFA26 USA Theme Colors
+    private func fifa26USAColors() -> WidgetThemeColors {
+        return WidgetThemeColors(
+            background: Color(hex: 0xF8E8E8),
+            textPrimary: Color(hex: 0xE63D3D),
+            textSecondary: Color(hex: 0x3D4F79)
+        )
+    }
+
+    // MARK: - FIFA26 CA Theme Colors
+    private func fifa26CAColors() -> WidgetThemeColors {
+        return WidgetThemeColors(
+            background: Color(hex: 0xC13A3A),
+            textPrimary: Color(hex: 0xE63D3D),
+            textSecondary: Color(hex: 0x2C2C2C)
+        )
+    }
+
+    // MARK: - FIFA26 ARG Theme Colors
+    private func fifa26ARGColors() -> WidgetThemeColors {
+        return WidgetThemeColors(
+            background: Color(hex: 0xF4F7FF),
+            textPrimary: Color(hex: 0xB59D55),
+            textSecondary: Color(hex: 0x47577A)
+        )
+    }
+
+    // MARK: - FIFA26 GER Theme Colors
+    private func fifa26GERColors() -> WidgetThemeColors {
+        return WidgetThemeColors(
+            background: Color(hex: 0xF4F7FF),
+            textPrimary: Color(hex: 0x9F2E29),
+            textSecondary: Color(hex: 0x343132)
+        )
+    }
+
+    // MARK: - FIFA26 ITA Theme Colors
+    private func fifa26ITAColors() -> WidgetThemeColors {
+        return WidgetThemeColors(
+            background: Color(hex: 0x4872D4),
+            textPrimary: Color(hex: 0xEAC785),
+            textSecondary: Color(hex: 0xEAC785)
+        )
+    }
+}
+// MARK: - Minimal Theme Colors
+private func minimalColor() -> WidgetThemeColors {
+    // Only theme1 - Light green (default from Figma)
+    return WidgetThemeColors(
+        background: .clear,
+        backgroundGradient: [Color(hex: 0xE3ECE0), Color(hex: 0xD1E1CB)],
+        gradientType: .linear(startPoint: .topLeading, endPoint: .bottomTrailing),
+        textPrimary: Color(hex: 0xCCCCCC),
+        textSecondary: Color(hex: 0xCCCCCC)
+    )
 }
 
 // MARK: - Theme Colors Container
@@ -405,13 +622,14 @@ struct WidgetThemeColors {
     var accentGradient: [Color]? = nil 
     var lcdScreen: Color? = nil        // For Game Life LCD screen
     var ringColor: Color? = nil        // For Progress Ring
-    var trackColor: Color? = nil        // For Progress Ring
+    var trackColor: Color? = nil       // For Progress Ring
     var dotColor: Color? = nil         // For Progress Dot
     var progressColor: Color? = nil    // For Progress Bar (solid color fallback)
     var progressGradient: [Color]? = nil // For Progress Bar gradient
     var accentColor: Color? = nil      // For Money Money, Dollars
     var textPrimary: Color = .white
     var textSecondary: Color = .white.opacity(0.8)
+    var button: Color? = nil
 
     // Image asset names
     var imageSuffix: String? = nil     // Suffix to append to image names (e.g., "-grey", "-black")
@@ -466,3 +684,4 @@ extension WidgetThemeColors {
         }
     }
 }
+

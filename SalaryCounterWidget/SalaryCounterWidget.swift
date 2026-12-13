@@ -61,6 +61,7 @@ import SwiftUI
 struct BackgroundView: View {
     let widgetName: String
 
+
     var body: some View {
         Group {
             if let themeRawValue = UserDefaults(suiteName: "group.salarycounter")?.string(forKey: "widgetTheme_\(widgetName)"),

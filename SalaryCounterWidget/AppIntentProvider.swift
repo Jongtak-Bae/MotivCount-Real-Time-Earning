@@ -83,13 +83,14 @@ struct HomeScreenWidgetProvider: TimelineProvider {
         let currentDate = Date()
         var entries: [SalaryCounterWidgetEntry] = []
 
-        // Create 60 entries, one for each minute
-        for minuteOffset in 0..<60 {
-            let entryDate = Calendar.current.date(byAdding: .minute, value: minuteOffset, to: currentDate)!
+        // Create 60 entries, one for each SECOND (for real-time updates)
+        for secondOffset in 0..<60 {
+            let entryDate = Calendar.current.date(byAdding: .second, value: secondOffset, to: currentDate)!
             entries.append(generateEntry(context: context, entryDate: entryDate))
         }
 
-        return Timeline(entries: entries, policy: .after(Calendar.current.date(byAdding: .minute, value: 1, to: currentDate)!))
+        // Reload timeline after 60 seconds
+        return Timeline(entries: entries, policy: .after(Calendar.current.date(byAdding: .second, value: 60, to: currentDate)!))
     }
 
     // Function to check if today is a workday

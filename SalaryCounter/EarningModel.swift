@@ -14,7 +14,9 @@ class EarningModel: ObservableObject {
     @Published var selectedWorkdays: Set<DayOfWeek> = [.monday, .tuesday, .wednesday, .thursday, .friday]
     @Published var startTime: Date = Calendar.current.startOfDay(for: Date()).addingTimeInterval(9 * 3600)
     @Published var endTime: Date = Calendar.current.startOfDay(for: Date()).addingTimeInterval(17 * 3600)
-     
+    @Published var annualBonus: Double = 0.0
+    @Published var lunchHours: Double = 0.0
+
     // Temporal Data for calculation
     private var workDaysPerWeek: Double = 0.0
     private var workHoursPerDay: Double = 0.0
@@ -32,6 +34,9 @@ class EarningModel: ObservableObject {
         }
         loadSettingsFromUserDefaults()
         checkForMidnightReset()
+
+        // Calculate earnings immediately on launch so widgets show correct state
+        updateEarnings()
     }
    // MARK: - functions
     
@@ -45,38 +50,58 @@ class EarningModel: ObservableObject {
    
     
     private func calculateWorkHours(startTime: Date, endTime: Date) {
-            if startTime < endTime {
-                let calendar = Calendar.current
-    
-                // Calculate the difference in time between startTime and endTime
-                let components = calendar.dateComponents([.hour, .minute], from: startTime, to: endTime)
-    
-                // Get the hours and minutes
-                let hours = components.hour ?? 0
-                let minutes = components.minute ?? 0
-    
-                // Convert the time to hours as Double
-                workHoursPerDay = Double(hours) + Double(minutes) / 60.0
-            }else {
-                workHoursPerDay = 0.0
+            let calendar = Calendar.current
+
+            let startHour = calendar.component(.hour, from: startTime)
+            let startMinute = calendar.component(.minute, from: startTime)
+            let endHour = calendar.component(.hour, from: endTime)
+            let endMinute = calendar.component(.minute, from: endTime)
+
+            let startTotalMinutes = startHour * 60 + startMinute
+            let endTotalMinutes = endHour * 60 + endMinute
+
+            // If end is before or equal to start, the shift crosses midnight (e.g. 23:00-01:00)
+            let totalMinutes: Int
+            if endTotalMinutes > startTotalMinutes {
+                totalMinutes = endTotalMinutes - startTotalMinutes
+            } else if endTotalMinutes == startTotalMinutes {
+                totalMinutes = 0
+            } else {
+                totalMinutes = (24 * 60 - startTotalMinutes) + endTotalMinutes
             }
-    
+
+            let totalHours = Double(totalMinutes) / 60.0
+            workHoursPerDay = max(0, totalHours - lunchHours)
             }
 
   private  func calculateHourlyWage() {
-        
+        let monthlyHours = workHoursPerDay * workDaysPerWeek * 4
+        guard monthlyHours > 0 else {
+            hourlyWage = 0.0
+            return
+        }
+
+        // Calculate base hourly wage from salary
+        var baseHourlyWage: Double = 0.0
+
         switch selectedSalaryType {
         case .weekly:
-            hourlyWage = (wage * 4) / (workHoursPerDay * workDaysPerWeek * 4)
+            baseHourlyWage = (wage * 4) / monthlyHours
         case .biWeekly:
-            hourlyWage = (wage * 2) / (workHoursPerDay * workDaysPerWeek * 4)
+            baseHourlyWage = (wage * 2) / monthlyHours
         case .monthly:
-            hourlyWage = wage / (workHoursPerDay * workDaysPerWeek * 4)
+            baseHourlyWage = wage / monthlyHours
         case .yearly:
-            hourlyWage = (wage / 12) / (workHoursPerDay * workDaysPerWeek * 4)
-    
+            baseHourlyWage = (wage / 12) / monthlyHours
         }
-        
+
+        // Calculate annual bonus contribution per hour
+        // Annual bonus distributed across all working hours in a year
+        let annualWorkingHours = workHoursPerDay * workDaysPerWeek * 52 // 52 weeks in a year
+        let bonusPerHour = annualWorkingHours > 0 ? annualBonus / annualWorkingHours : 0.0
+
+        // Total hourly wage = base wage + bonus per hour
+        hourlyWage = baseHourlyWage + bonusPerHour
     }
     
    private func calculateIsTodayOff() {
@@ -164,12 +189,38 @@ class EarningModel: ObservableObject {
     private func loadSettingsFromUserDefaults() {
         let defaults = UserDefaults(suiteName: "group.salarycounter")
 
+        // Load wage
+        if let savedWage = defaults?.double(forKey: "wage"), savedWage > 0 {
+            wage = savedWage
+        }
+
+        // Load salary type
+        if let savedSalaryType = defaults?.string(forKey: "salaryType"),
+           let salaryType = SalaryType(rawValue: savedSalaryType) {
+            selectedSalaryType = salaryType
+        }
+
+        // Load workdays (crucial for determining if today is a work day!)
+        if let savedWorkdays = defaults?.array(forKey: "selectedWorkdays") as? [String] {
+            selectedWorkdays = Set(savedWorkdays.compactMap { DayOfWeek(rawValue: $0) })
+        }
+
         // Load start and end times if they exist
         if let savedStartTime = defaults?.object(forKey: "startTime") as? Date {
             startTime = savedStartTime
         }
         if let savedEndTime = defaults?.object(forKey: "endTime") as? Date {
             endTime = savedEndTime
+        }
+
+        // Load annual bonus
+        if let savedAnnualBonus = defaults?.double(forKey: "annualBonus"), savedAnnualBonus >= 0 {
+            annualBonus = savedAnnualBonus
+        }
+
+        // Load lunch hours
+        if let savedLunchHours = defaults?.double(forKey: "lunchHours"), savedLunchHours >= 0 {
+            lunchHours = savedLunchHours
         }
 
         // Ensure times are for today
@@ -203,13 +254,17 @@ class EarningModel: ObservableObject {
         selectedSalaryType: SalaryType,
         selectedWorkdays: Set<DayOfWeek>,
         startTime: Date,
-        endTime: Date
+        endTime: Date,
+        annualBonus: Double,
+        lunchHours: Double
     ) {
         self.wage = wage
         self.selectedSalaryType = selectedSalaryType
         self.selectedWorkdays = selectedWorkdays
         self.startTime = startTime
         self.endTime = endTime
+        self.annualBonus = annualBonus
+        self.lunchHours = lunchHours
         updateEarnings()
 
         // Live Activity - Commented out
