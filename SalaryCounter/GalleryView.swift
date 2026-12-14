@@ -52,13 +52,13 @@ struct GalleryView: View {
     let widgetCategories: [(name: String, widgets: [String])] = [
         ("Basic", ["Progress Ring", "Money Money", "Progress Dot", "Progress Circle" ]),
         ("Minimal", ["Minimal","Progress Bar Glass"],),
-        ("Playful", ["Gold Coin", "Dollars", "FIFA26 USA", "FIFA26 CA", "FIFA26 ARG", "FIFA26 GER", "FIFA26 ITA"]),
+        ("Playful", ["Gold Coin", "Dollars", "FIFA26 USA", "FIFA26 CA", "FIFA26 ARG", "FIFA26 GER", "FIFA26 ITA", "Christmas"]),
         ("Objects", ["Vintage", "Calculator", "Radio", "Digi Pet", "Game Life","Scale"]),
         ("Dark Mode", [ "Progress Bar", "CLI"])
     ]
 
     // Featured widget
-    let featuredWidget = "Radio"
+    let featuredWidget = "Christmas"
 
     // All widgets list for index lookup
     let allWidgetsList = [
@@ -82,7 +82,8 @@ struct GalleryView: View {
         "FIFA26 CA",            // 17 - Premium
         "FIFA26 ARG",           // 18 - Premium
         "FIFA26 GER",           // 19 - Premium
-        "FIFA26 ITA"            // 20 - Premium
+        "FIFA26 ITA",           // 20 - Premium
+        "Christmas"            // 21 - Premium
     ]
 
     // MARK: - Body view
@@ -148,35 +149,23 @@ struct GalleryView: View {
         VStack(alignment: .leading, spacing: 16) {
             // Featured card
             ZStack(alignment: .topLeading) {
-                // Widget clipped to card background shape
-                let globalIndex = allWidgetsList.firstIndex(of: featuredWidget) ?? 0
-                let isPremium = !hasPremiumAccess && globalIndex > 3
+                let featuredTheme = WidgetTheme.defaultTheme(for: featuredWidget).colors(for: featuredWidget)
                 
                 RoundedRectangle(cornerRadius: 24)
                 
-                    .fill(Color(hex: 0x75C955).opacity(0.3))
+                    .fill(featuredTheme.background.opacity(0.3))
                     .frame(width: 200, height: 277)
                     .blur(radius: 50)
                     //.opacity(0.6)
                     .offset(x:80,y:30)
 
                 ZStack {
-                  
- 
+                    let widgetShape = RoundedRectangle(cornerRadius: 20)
+                    let widgetScale = 1.5
 
-                    // Background with gradient
-                    RoundedRectangle(cornerRadius: 24)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color(hex: 0xE4F2DE),
-                                    Color(hex: 0xCBD5C7)
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
+                    featuredTheme.backgroundView()
                         .frame(height: 277)
+                        .clipShape(RoundedRectangle(cornerRadius: 24))
 
                     // Widget view - larger size masked to card shape
                     SalaryCounterWidgetView(entry: SalaryCounterWidgetEntry(
@@ -192,14 +181,22 @@ struct GalleryView: View {
                         forceDefaultTheme: true)
                     )
                     .frame(width: 158, height: 158)
-
-
-                    .cornerRadius(20) // Fixed corner radius for featured widget
-                    .scaleEffect(1.5)
-                    .offset(y:55)
-                    
-                    
-                    
+                    .background {
+                        featuredTheme.backgroundView()
+                            .overlay {
+                                LinearGradient(
+                                    colors: [.black.opacity(0.07), .clear],
+                                    startPoint: .bottom,
+                                    endPoint: .top
+                                )
+                            }
+                    }
+                    .clipShape(widgetShape)
+                    .overlay {
+                        widgetShape.strokeBorder(.gray.opacity(0.45), lineWidth: 1 / widgetScale)
+                    }
+                    .scaleEffect(widgetScale)
+                    .offset(y: 55)
                     .shadow(
                         color: .black.opacity(0.1),
                         radius: 40,

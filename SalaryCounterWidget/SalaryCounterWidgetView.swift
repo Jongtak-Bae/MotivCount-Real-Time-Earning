@@ -134,6 +134,15 @@ struct SalaryCounterWidgetView: View,Identifiable {
                 fifa26GERView()
             case "FIFA26 ITA":
                 fifa26ITAView()
+            case "Christmas":
+                ChristmasWidgetFace(
+                    currencySymbol: localCurrencySymbol ?? "$",
+                    wholeAmount: currentEarnedInt,
+                    decimalAmount: ".\(currentEarnedDecimal)",
+                    isDayOff: entry.isOff,
+                    isFinished: entry.showCongratulations,
+                    textColor: getThemeColors().textPrimary
+                )
 
             default:
                 progressRingView()

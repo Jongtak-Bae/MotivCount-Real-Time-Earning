@@ -51,7 +51,7 @@ enum WidgetTheme: String, CaseIterable, Identifiable {
             return [.theme1, .theme2, .theme3, .theme4]
         case "Progress Bar", "CLI":
             return [.theme1, .theme2]  // Only 2 themes supported
-        case "Gold Coin", "Dollars", "FIFA26 USA", "FIFA26 CA", "FIFA26 ARG", "FIFA26 GER", "FIFA26 ITA":
+        case "Gold Coin", "Dollars", "FIFA26 USA", "FIFA26 CA", "FIFA26 ARG", "FIFA26 GER", "FIFA26 ITA", "Christmas":
             return [.theme1]
         default:
             return [.theme1, .theme2, .theme3]
@@ -91,6 +91,8 @@ enum WidgetTheme: String, CaseIterable, Identifiable {
             return fifa26GERColors()
         case "FIFA26 ITA":
             return fifa26ITAColors()
+        case "Christmas":
+            return WidgetThemeColors(background: Color(hex: 0xF7F7F7), textPrimary: Color(hex: 0x9E001E))
         default:
             return WidgetThemeColors()
         }
