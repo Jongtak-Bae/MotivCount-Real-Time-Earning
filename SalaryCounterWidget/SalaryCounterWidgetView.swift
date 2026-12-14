@@ -143,6 +143,15 @@ struct SalaryCounterWidgetView: View,Identifiable {
                     isFinished: entry.showCongratulations,
                     textColor: getThemeColors().textPrimary
                 )
+            case "newYear":
+                NewYearWidgetFace(
+                    currencySymbol: localCurrencySymbol ?? "$",
+                    wholeAmount: currentEarnedInt,
+                    decimalAmount: ".\(currentEarnedDecimal)",
+                    isDayOff: entry.isOff,
+                    isFinished: entry.showCongratulations,
+                    textColor: getThemeColors().textPrimary
+                )
 
             default:
                 progressRingView()

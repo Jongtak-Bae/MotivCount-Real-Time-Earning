@@ -109,6 +109,14 @@
 		E7C122052FEE000000000001 /* Lobster-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E7C122012FEE000000000001 /* Lobster-Regular.ttf */; };
 		E7C122062FEE000000000001 /* Lobster-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E7C122012FEE000000000001 /* Lobster-Regular.ttf */; };
 		E7C122072FEE000000000001 /* Lobster-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = E7C122022FEE000000000001 /* Lobster-OFL.txt */; };
+		E7C122152FEE000000000001 /* NewYearWidgetFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7C122102FEE000000000001 /* NewYearWidgetFace.swift */; };
+		E7C122162FEE000000000001 /* NewYearWidgetFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7C122102FEE000000000001 /* NewYearWidgetFace.swift */; };
+		E7C122172FEE000000000001 /* MaShanZheng-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E7C122112FEE000000000001 /* MaShanZheng-Regular.ttf */; };
+		E7C122182FEE000000000001 /* MaShanZheng-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E7C122112FEE000000000001 /* MaShanZheng-Regular.ttf */; };
+		E7C122192FEE000000000001 /* MaShanZheng-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = E7C122122FEE000000000001 /* MaShanZheng-OFL.txt */; };
+		E7C1221A2FEE000000000001 /* Pacifico-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E7C122132FEE000000000001 /* Pacifico-Regular.ttf */; };
+		E7C1221B2FEE000000000001 /* Pacifico-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E7C122132FEE000000000001 /* Pacifico-Regular.ttf */; };
+		E7C1221C2FEE000000000001 /* Pacifico-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = E7C122142FEE000000000001 /* Pacifico-OFL.txt */; };
 		FFFFFFFF2C580B2900D0B0C6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B1CF22BB2C514DD500782F9A /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -210,6 +218,11 @@
 		E7C122002FEE000000000001 /* ChristmasWidgetFace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChristmasWidgetFace.swift; sourceTree = "<group>"; };
 		E7C122012FEE000000000001 /* Lobster-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Lobster-Regular.ttf"; sourceTree = "<group>"; };
 		E7C122022FEE000000000001 /* Lobster-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Lobster-OFL.txt"; sourceTree = "<group>"; };
+		E7C122102FEE000000000001 /* NewYearWidgetFace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewYearWidgetFace.swift; sourceTree = "<group>"; };
+		E7C122112FEE000000000001 /* MaShanZheng-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "MaShanZheng-Regular.ttf"; sourceTree = "<group>"; };
+		E7C122122FEE000000000001 /* MaShanZheng-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "MaShanZheng-OFL.txt"; sourceTree = "<group>"; };
+		E7C122132FEE000000000001 /* Pacifico-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Pacifico-Regular.ttf"; sourceTree = "<group>"; };
+		E7C122142FEE000000000001 /* Pacifico-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Pacifico-OFL.txt"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -261,6 +274,7 @@
 				B1E74D462C96025F0044407A /* WidgetViewFamily.swift */,
 				B19B79022C7B7473007EDAC5 /* SalaryCounterWidgetView.swift */,
 				E7C122002FEE000000000001 /* ChristmasWidgetFace.swift */,
+				E7C122102FEE000000000001 /* NewYearWidgetFace.swift */,
 				B1E74D492C9603100044407A /* LockScreenWidgetView.swift */,
 				B1287A252C580B2900D0B0C6 /* Assets.xcassets */,
 				B1287A272C580B2900D0B0C6 /* Info.plist */,
@@ -280,6 +294,10 @@
 				E7FFD1C42FF05756006803A7 /* Bungee-Regular.ttf */,
 				E7C122012FEE000000000001 /* Lobster-Regular.ttf */,
 				E7C122022FEE000000000001 /* Lobster-OFL.txt */,
+				E7C122112FEE000000000001 /* MaShanZheng-Regular.ttf */,
+				E7C122122FEE000000000001 /* MaShanZheng-OFL.txt */,
+				E7C122132FEE000000000001 /* Pacifico-Regular.ttf */,
+				E7C122142FEE000000000001 /* Pacifico-OFL.txt */,
 			);
 			path = Fonts;
 			sourceTree = "<group>";
@@ -461,6 +479,8 @@
 				FFFFFFFF2C580B2900D0B0C6 /* Assets.xcassets in Resources */,
 				E7FFD1C62FF05756006803A7 /* Bungee-Regular.ttf in Resources */,
 				E7C122052FEE000000000001 /* Lobster-Regular.ttf in Resources */,
+				E7C122172FEE000000000001 /* MaShanZheng-Regular.ttf in Resources */,
+				E7C1221A2FEE000000000001 /* Pacifico-Regular.ttf in Resources */,
 				E7A30B7D2F44089E00A949BF /* DigitalNumbers-Regular.ttf in Resources */,
 				B1496DA72CC9CD0C008DEE53 /* Home Video.ttf in Resources */,
 				E70455A12F2C1851000455CB /* SalaryCounterCents.ttf in Resources */,
@@ -483,6 +503,10 @@
 				E7FFD1C52FF05756006803A7 /* Bungee-Regular.ttf in Resources */,
 				E7C122062FEE000000000001 /* Lobster-Regular.ttf in Resources */,
 				E7C122072FEE000000000001 /* Lobster-OFL.txt in Resources */,
+				E7C122182FEE000000000001 /* MaShanZheng-Regular.ttf in Resources */,
+				E7C122192FEE000000000001 /* MaShanZheng-OFL.txt in Resources */,
+				E7C1221B2FEE000000000001 /* Pacifico-Regular.ttf in Resources */,
+				E7C1221C2FEE000000000001 /* Pacifico-OFL.txt in Resources */,
 				B1EB34532CC9B01300F7FCDF /* C&C Red Alert [INET].ttf in Resources */,
 				B12591052CAEAB7300D2E546 /* Localizable.xcstrings in Resources */,
 			);
@@ -524,6 +548,7 @@
 				DC8609312C729F370040C215 /* EditView.swift in Sources */,
 				B19B79042C7B7473007EDAC5 /* SalaryCounterWidgetView.swift in Sources */,
 				E7C122032FEE000000000001 /* ChristmasWidgetFace.swift in Sources */,
+				E7C122152FEE000000000001 /* NewYearWidgetFace.swift in Sources */,
 				E7EAFB352F2C57DE0018AC2E /* WidgetTheme.swift in Sources */,
 				E7EAFB372F2C57DF0018AC2F /* WidgetSizeHelper.swift in Sources */,
 				B107C9E52C62B9CB000A2F7E /* SalaryCounterWidgetEntry.swift in Sources */,
@@ -579,6 +604,7 @@
 				E70BCAC02F2FE95000A4CB01 /* AppIconCustomizerView.swift in Sources */,
 				B19B79032C7B7473007EDAC5 /* SalaryCounterWidgetView.swift in Sources */,
 				E7C122042FEE000000000001 /* ChristmasWidgetFace.swift in Sources */,
+				E7C122162FEE000000000001 /* NewYearWidgetFace.swift in Sources */,
 				B1E74D432C95A8A20044407A /* Helpers.swift in Sources */,
 				B1CF22BA2C514DD200782F9A /* ContentView.swift in Sources */,
 				DC8609752C75214C0040C215 /* Guide2View.swift in Sources */,

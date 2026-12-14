@@ -1843,6 +1843,23 @@
         }
       }
     },
+    "newYear" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Year"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新年"
+          }
+        }
+      }
+    },
     "New Release" : {
       "comment" : "A section header for the new release widgets in the gallery.",
       "extractionState" : "stale",

@@ -52,7 +52,7 @@ struct GalleryView: View {
     let widgetCategories: [(name: String, widgets: [String])] = [
         ("Basic", ["Progress Ring", "Money Money", "Progress Dot", "Progress Circle" ]),
         ("Minimal", ["Minimal","Progress Bar Glass"],),
-        ("Playful", ["Gold Coin", "Dollars", "FIFA26 USA", "FIFA26 CA", "FIFA26 ARG", "FIFA26 GER", "FIFA26 ITA", "Christmas"]),
+        ("Playful", ["Gold Coin", "Dollars", "FIFA26 USA", "FIFA26 CA", "FIFA26 ARG", "FIFA26 GER", "FIFA26 ITA", "Christmas", "newYear"]),
         ("Objects", ["Vintage", "Calculator", "Radio", "Digi Pet", "Game Life","Scale"]),
         ("Dark Mode", [ "Progress Bar", "CLI"])
     ]
@@ -83,7 +83,8 @@ struct GalleryView: View {
         "FIFA26 ARG",           // 18 - Premium
         "FIFA26 GER",           // 19 - Premium
         "FIFA26 ITA",           // 20 - Premium
-        "Christmas"            // 21 - Premium
+        "Christmas",           // 21 - Premium
+        "newYear"              // 22 - Premium
     ]
 
     // MARK: - Body view
